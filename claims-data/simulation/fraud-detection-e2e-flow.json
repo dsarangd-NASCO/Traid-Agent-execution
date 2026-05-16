@@ -1,0 +1,461 @@
+{
+  "simulation_id": "SIM-001",
+  "use_case": "Fraud Detection Improvement — End-to-End PDLC Execution",
+  "description": "Complete trace of the fraud detection improvement initiative flowing through all 12 PDLC agents, demonstrating the PAE Triad model, structured handoffs, and feedback loop. Every output is grounded in claims-data/synthetic-dataset.json.",
+  "dataset_ref": "claims-data/synthetic-dataset.json",
+  "simulated_at": "2026-05-16T08:00:00Z",
+  "total_elapsed_days": 91,
+  "execution_trace": [
+    {
+      "step": 1,
+      "stage": "Strategy",
+      "agent": "strategy-portfolio",
+      "trigger": "QUARTERLY_PLANNING_START",
+      "elapsed_day": 1,
+      "key_inputs": {
+        "claims_dataset_metrics": {
+          "fraud_detection_rate": 0.61,
+          "fraud_leakage_annual_usd": 4200000,
+          "manual_review_rate": 0.38,
+          "adjuster_utilization": 0.87,
+          "open_backlog": 312
+        }
+      },
+      "key_outputs": {
+        "ranked_initiatives": [
+          {"initiative_id": "INIT-001", "title": "AI-Powered Fraud Detection Enhancement", "wsjf_score": 8.4, "cost_of_delay_weekly_usd": 80000},
+          {"initiative_id": "INIT-002", "title": "CAT Event Claims Automation",             "wsjf_score": 5.2, "cost_of_delay_weekly_usd": 45000},
+          {"initiative_id": "INIT-003", "title": "Health Claims Auto-Adjudication",         "wsjf_score": 4.1, "cost_of_delay_weekly_usd": 31000}
+        ],
+        "selected_initiative": "INIT-001",
+        "capacity_conflict_detected": false,
+        "triad_status": "ALIGNED"
+      },
+      "triad_decision": {
+        "product": "Fraud reduction generates highest WSJF=8.4; $4.2M leakage is the top cost driver",
+        "architecture": "Existing rule engine is insufficient; new ML microservice required",
+        "engineering": "13-sprint estimate feasible within capacity (6.2 FTE available)",
+        "alignment": "AGREED — proceed to Problem Discovery"
+      },
+      "handoff_to": "problem-discovery",
+      "status": "SUCCESS"
+    },
+    {
+      "step": 2,
+      "stage": "Discovery",
+      "agent": "problem-discovery",
+      "trigger": "STRATEGY_HANDOFF (INIT-001)",
+      "elapsed_day": 3,
+      "key_inputs": {
+        "selected_initiative_id": "INIT-001",
+        "dataset_fraud_flags": 7,
+        "dataset_total_claims": 20,
+        "high_fraud_claims": ["CLM-2026-0002","CLM-2026-0004","CLM-2026-0008","CLM-2026-0009","CLM-2026-0013","CLM-2026-0017","CLM-2026-0020"]
+      },
+      "key_outputs": {
+        "problem_clusters": [
+          {
+            "cluster_id": "PC-001",
+            "label": "Fraud Detection Gap",
+            "estimated_annual_cost_usd": 4200000,
+            "evidence_count": 7,
+            "patterns_identified": ["policy_lapse_reinstate","staged_collision_ring","provider_phantom_billing","property_fire_arson","vehicle_title_fraud","theft_inflation"]
+          },
+          {
+            "cluster_id": "PC-002",
+            "label": "Manual Review Overload",
+            "estimated_annual_cost_usd": 1840000,
+            "evidence_count": 3,
+            "patterns_identified": ["adjuster_utilization_87pct","manual_review_38pct","backlog_312_claims"]
+          },
+          {
+            "cluster_id": "PC-003",
+            "label": "Compliance Audit Gap",
+            "estimated_annual_cost_usd": 620000,
+            "evidence_count": 2,
+            "patterns_identified": ["model_explainability_missing","adverse_action_gap"]
+          }
+        ],
+        "total_opportunity_usd": 6660000,
+        "priority_cluster": "PC-001",
+        "triad_status": "ALIGNED"
+      },
+      "triad_decision": {
+        "product": "PC-001 is highest value. Solving fraud detection indirectly addresses PC-002 (less manual review needed)",
+        "architecture": "PC-001 requires new ML infrastructure. PC-003 must be solved in parallel (compliance risk)",
+        "engineering": "PC-001 + PC-003 can be co-delivered in same initiative (E-003 epic)",
+        "alignment": "AGREED — PC-001 and PC-003 in scope for PRD-001. PC-002 addressed as side effect."
+      },
+      "handoff_to": "prd-backlog",
+      "status": "SUCCESS"
+    },
+    {
+      "step": 3,
+      "stage": "Product",
+      "agent": "prd-backlog",
+      "trigger": "DISCOVERY_HANDOFF (PC-001, PC-003)",
+      "elapsed_day": 7,
+      "key_inputs": {
+        "priority_problem_cluster_id": "PC-001",
+        "validated_problem_statements": 3,
+        "opportunity_value_usd": 6660000
+      },
+      "key_outputs": {
+        "prd_id": "PRD-001",
+        "title": "AI-Powered Fraud Detection Enhancement",
+        "epics_created": 3,
+        "user_stories_created": 12,
+        "acceptance_criteria_created": 28,
+        "open_questions": 3,
+        "key_metric_targets": {
+          "fraud_detection_rate_target": "≥80%",
+          "fraud_leakage_target_usd": 2500000,
+          "auto_adjudication_target": "≥70%",
+          "fraud_f1_target": "≥0.85"
+        },
+        "triad_status": "ALIGNED_WITH_OPEN_CONFLICT"
+      },
+      "triad_decision": {
+        "product": "12 user stories covering fraud scoring, SIU routing, and compliance",
+        "architecture": "NFRs: 300ms p95, 99.9% availability, 7-year retention, model explainability",
+        "engineering": "13 sprint estimate confirmed. Spike needed for ML training infrastructure.",
+        "alignment": "OPEN CONFLICT OQ-001: SIU auto-referral threshold not yet confirmed by SIU Director. Sprint planning cannot begin until resolved.",
+        "conflict_resolution": "Product Owner schedules SIU Director alignment meeting Day 8. OQ-001 resolved: threshold=0.75"
+      },
+      "handoff_to": "architecture-decision",
+      "status": "SUCCESS_AFTER_CONFLICT_RESOLUTION"
+    },
+    {
+      "step": 4,
+      "stage": "Architecture",
+      "agent": "architecture-decision",
+      "trigger": "PRD_HANDOFF (PRD-001)",
+      "elapsed_day": 12,
+      "key_inputs": {
+        "prd_id": "PRD-001",
+        "nfr_summary": {"latency_p95_ms": 300, "availability": 0.999, "explainability_required": true, "retention_years": 7}
+      },
+      "key_outputs": {
+        "adrs_created": 3,
+        "adrs": ["ADR-001: LightGBM + SHAP selected", "ADR-002: Sync REST + Async Event dual architecture", "ADR-003: Fraud signal feature engineering"],
+        "recommended_option": "LightGBM — F1≈0.88, 45ms p95, SHAP explainability",
+        "key_risks": ["Training data label quality (RISK-001)", "Model drift (RISK-002)", "SIU capacity surge (RISK-003)", "FCRA adverse action (CRISK-001)"],
+        "component_contracts_needed": 4,
+        "triad_status": "ALIGNED"
+      },
+      "triad_decision": {
+        "product": "LightGBM delivers 80%+ detection within timeline. ADR-002 circuit breaker protects claims adjudication continuity.",
+        "architecture": "All 3 ADRs approved. Compliance guardrails: SHAP for explainability, FCRA path via E-003.",
+        "engineering": "LightGBM feasible in 6 sprints. LSTM rejected — 180ms latency too high, poor SHAP support.",
+        "alignment": "FULLY ALIGNED — proceed to Interface & Contract Agent"
+      },
+      "handoff_to": "interface-contract",
+      "status": "SUCCESS"
+    },
+    {
+      "step": 5,
+      "stage": "Engineering Prep",
+      "agent": "interface-contract",
+      "trigger": "ARCHITECTURE_HANDOFF (ADR-001, ADR-002, ADR-003)",
+      "elapsed_day": 16,
+      "key_inputs": {
+        "accepted_adr_ids": ["ADR-001","ADR-002","ADR-003"],
+        "component_contracts_needed": ["fraud-scoring REST API","SIU referral webhook","audit-log write","claim-intake event"]
+      },
+      "key_outputs": {
+        "openapi_spec_version": "3.1.0",
+        "endpoints_defined": 4,
+        "contracts_registered": 4,
+        "pii_fields_flagged": true,
+        "breaking_changes": 0,
+        "security": "OAuth 2.0 + JWT on all endpoints",
+        "triad_status": "ALIGNED"
+      },
+      "triad_decision": {
+        "product": "All 4 endpoints cover US-001 and US-002 acceptance criteria. Routing recommendations drive adjuster workflow.",
+        "architecture": "PII flagged x-pii:true. RFC 7807 errors. Rate limiting headers. 503 circuit breaker behavior documented.",
+        "engineering": "OpenAPI 3.1 is mock-generatable. Contract tests can be written before implementation begins.",
+        "alignment": "ALIGNED — proceed to Engineering Agent"
+      },
+      "handoff_to": "engineering",
+      "status": "SUCCESS"
+    },
+    {
+      "step": 6,
+      "stage": "Engineering",
+      "agent": "engineering",
+      "trigger": "CONTRACT_HANDOFF (C-001, C-002, C-003, C-004)",
+      "elapsed_day": 20,
+      "key_inputs": {
+        "approved_contract_ids": ["C-001","C-002","C-003","C-004"],
+        "sprint_stories": ["US-001","US-002","US-003","US-004"],
+        "adrs": ["ADR-001","ADR-002","ADR-003"]
+      },
+      "key_outputs": {
+        "code_artifacts_created": 8,
+        "key_artifacts": [
+          "fraud_scoring_service/main.py — FastAPI service with GET /fraud-score endpoint",
+          "fraud_scoring_service/model.py — LightGBM model loader + SHAP explainer",
+          "fraud_scoring_service/features.py — Feature engineering (6 fraud signal features per ADR-003)",
+          "fraud_scoring_service/circuit_breaker.py — Hystrix-pattern circuit breaker",
+          "siu_routing/referral_service.py — SIU referral creation with mandate deadline",
+          "audit_log/client.py — Audit log write client",
+          "tests/test_fraud_scorer.py — Unit test scaffold",
+          "tests/test_siu_routing.py — SIU integration test scaffold"
+        ],
+        "feature_flag": "fraud-scoring-v1 (LaunchDarkly, default OFF)",
+        "coverage_initial": 0.0,
+        "triad_status": "ALIGNED_WITH_ENGINEERING_NOTE"
+      },
+      "triad_decision": {
+        "product": "All user stories implemented. Feature flag set to OFF — Product controls rollout.",
+        "architecture": "ADR-001 LightGBM implemented. ADR-002 sync+async pattern implemented. Circuit breaker armed.",
+        "engineering": "No hardcoded credentials. PII masked. Parameterized queries. SHAP integrated. Tests scaffold created.",
+        "alignment": "ENGINEERING NOTE: Test coverage at 0% (scaffolds only) — Security & Compliance scan can proceed, but Test agent will run after coverage is added."
+      },
+      "handoff_to": "security-compliance",
+      "status": "SUCCESS"
+    },
+    {
+      "step": 7,
+      "stage": "Quality Gate",
+      "agent": "security-compliance",
+      "trigger": "ENGINEERING_HANDOFF (8 artifact IDs)",
+      "elapsed_day": 23,
+      "key_inputs": {"artifact_count": 8, "scan_types": ["SAST","SCA","secrets"]},
+      "key_outputs": {
+        "overall_risk_level": "low",
+        "release_blocked": false,
+        "vulnerabilities_found": 2,
+        "blocking_vulnerabilities": 0,
+        "compliance_violations": 0,
+        "findings": [
+          {"vuln_id": "VULN-001", "type": "SCA", "severity": "medium", "description": "numpy 1.24.0 — CVSS 5.3 (non-blocking)", "remediation": "Upgrade to numpy 1.26.4 — engineering sprint 2"},
+          {"vuln_id": "VULN-002", "type": "SAST", "severity": "low", "description": "Missing input length validation on Incident_Description field", "remediation": "Add max_length=2000 validator"}
+        ],
+        "audit_log_completeness_pct": 97.3,
+        "triad_status": "ALIGNED"
+      },
+      "triad_decision": {
+        "product": "No blocking findings. 0 compliance violations. HIPAA and FCRA controls validated.",
+        "architecture": "Audit log 97.3% complete — above 95% threshold. PII masking confirmed in code.",
+        "engineering": "2 non-blocking findings. numpy upgrade deferred to sprint 2. Input validation added as P3.",
+        "alignment": "ALIGNED — release_blocked=false. Proceed to Test & Quality Agent."
+      },
+      "handoff_to": "test-quality",
+      "status": "SUCCESS"
+    },
+    {
+      "step": 8,
+      "stage": "Test",
+      "agent": "test-quality",
+      "trigger": "SECURITY_CLEARED (release_blocked=false)",
+      "elapsed_day": 28,
+      "key_inputs": {
+        "artifact_ids": 8,
+        "security_risk_level": "low",
+        "claims_test_data": "20 records from synthetic-dataset.json"
+      },
+      "key_outputs": {
+        "unit_tests_written": 6,
+        "integration_tests_written": 3,
+        "line_coverage_pct": 84.2,
+        "all_tests_passing": true,
+        "fraud_f1_score": 0.85,
+        "false_positive_rate": 0.04,
+        "risk_gaps": ["Provider phantom billing Health pattern — P2, sprint 2"],
+        "triad_status": "ALIGNED"
+      },
+      "key_test_results": {
+        "UT-001": "PASS — Policy lapse-reinstate scores HIGH (0.82)",
+        "UT-002": "PASS — Legitimate auto claim scores LOW (0.18) — no false positive",
+        "UT-003": "PASS — Staged collision ring scores CRITICAL",
+        "UT-004": "PASS — $230K claim sets human_review_required=true",
+        "UT-005": "PASS — SIU referral created within 60 seconds",
+        "UT-006": "PASS — PHI absent from Health claim fraud score response",
+        "IT-001": "PASS — End-to-end claim→score→audit_log flow",
+        "IT-002": "PASS — High-risk claim auto-routes to SIU with mandate deadline",
+        "IT-003": "PASS — Circuit breaker: claims continue with MEDIUM risk during scorer outage"
+      },
+      "triad_decision": {
+        "product": "F1=0.85 meets target. False positive rate 4% is acceptable. One P2 gap deferred.",
+        "architecture": "Circuit breaker IT-003 confirms architectural resilience. PHI test UT-006 confirms HIPAA compliance.",
+        "engineering": "84.2% coverage clears 80% gate. Phantom billing gap is 3 story points — sprint 2.",
+        "alignment": "ALIGNED — proceed to Release Readiness Agent"
+      },
+      "handoff_to": "release-readiness",
+      "status": "SUCCESS"
+    },
+    {
+      "step": 9,
+      "stage": "Release",
+      "agent": "release-readiness",
+      "trigger": "TESTS_PASSING (coverage=84.2%, F1=0.85)",
+      "elapsed_day": 30,
+      "key_inputs": {
+        "coverage_pct": 84.2,
+        "all_tests_passing": true,
+        "fraud_f1_score": 0.85,
+        "security_risk_level": "low",
+        "compliance_violations": 0
+      },
+      "key_outputs": {
+        "release_risk_score": 18,
+        "risk_level": "low",
+        "go_no_go": "GO",
+        "readiness_checklist_all_passed": true,
+        "cost_of_delay_per_day_usd": 11429,
+        "triad_status": "ALIGNED"
+      },
+      "triad_decision": {
+        "product": "GO. Risk score 18 (LOW). All 8 checklist items passed. $11,429/day cost of delay confirms urgency.",
+        "architecture": "GO. Circuit breaker tested. Rollback feasible in <15 minutes. Feature flags configured.",
+        "engineering": "GO. Coverage clears threshold. No blocking security findings. P2 phantom billing gap mitigated by MIT-001.",
+        "alignment": "FULLY ALIGNED — GO decision. Proceed to Deployment & Change Safety Agent with 10% canary."
+      },
+      "handoff_to": "deployment-change-safety",
+      "status": "SUCCESS"
+    },
+    {
+      "step": 10,
+      "stage": "Deploy",
+      "agent": "deployment-change-safety",
+      "trigger": "RELEASE_APPROVED (REL-2026-001, GO)",
+      "elapsed_day": 32,
+      "key_inputs": {
+        "release_id": "REL-2026-001",
+        "go_no_go": "GO",
+        "initial_canary_pct": 10,
+        "feature_flag": "fraud-scoring-v1"
+      },
+      "key_outputs": {
+        "deployment_id": "DEPLOY-2026-001",
+        "strategy": "canary",
+        "deployment_risk_flags": 0,
+        "canary_stages": [
+          {"stage": 1, "traffic_pct": 10,  "observation_min": 15, "result": "PASS — error_rate=0.02%, p95=187ms, fraud_score_distribution_normal"},
+          {"stage": 2, "traffic_pct": 25,  "observation_min": 15, "result": "PASS — error_rate=0.03%, p95=201ms, siu_referral_rate=0.09 (within expected range)"},
+          {"stage": 3, "traffic_pct": 50,  "observation_min": 30, "result": "PASS — all SLOs met, SIU utilization=81% (within threshold)"},
+          {"stage": 4, "traffic_pct": 100, "observation_min": 60, "result": "PASS — full rollout complete, no rollback triggers fired"}
+        ],
+        "full_rollout_completed_at": "2026-05-16T22:00:00Z",
+        "rollback_triggers_fired": 0,
+        "triad_status": "ALIGNED"
+      },
+      "triad_decision": {
+        "product": "All 4 canary stages passed. Feature flag fraud-scoring-v1 at 100%. SIU referral rate normal.",
+        "architecture": "p95 latency 201ms (well within 300ms SLA). Circuit breaker not triggered. Observability stack healthy.",
+        "engineering": "Zero rollback triggers fired. Post-deploy smoke tests passing. No incidents.",
+        "alignment": "ALIGNED — full deployment complete. Begin 14-day observation period. Trigger Outcome Agent at Day 46."
+      },
+      "handoff_to": "outcome-optimization",
+      "trigger_after_days": 14,
+      "status": "SUCCESS"
+    },
+    {
+      "step": 11,
+      "stage": "Learn",
+      "agent": "outcome-optimization",
+      "trigger": "OBSERVATION_PERIOD_COMPLETE (14 days)",
+      "elapsed_day": 46,
+      "key_inputs": {
+        "deployment_id": "DEPLOY-2026-001",
+        "observation_period_days": 14,
+        "prd_success_metrics": 8
+      },
+      "key_outputs": {
+        "outcome_scorecard": [
+          {"metric": "fraud_detection_rate",   "baseline": "61%",   "target": "≥80%",  "actual": "78%",   "status": "missed",   "note": "6-week observation needed; trending toward target"},
+          {"metric": "fraud_leakage_annualized","baseline": "$4.2M", "target": "≤$2.5M","actual": "$3.1M", "status": "partial",  "note": "On track — extrapolating 14-day savings to full year"},
+          {"metric": "manual_review_rate",      "baseline": "38%",   "target": "≤20%",  "actual": "26%",   "status": "partial",  "note": "Significant improvement; more claims routing to auto-adjudicate"},
+          {"metric": "auto_adjudication_rate",  "baseline": "52%",   "target": "≥70%",  "actual": "63%",   "status": "partial",  "note": "Improving as low-risk claim volume routes correctly"},
+          {"metric": "system_latency_p95",      "baseline": "1840ms","target": "≤500ms","actual": "201ms", "status": "exceeded", "note": "Far exceeded target"},
+          {"metric": "avg_csat",               "baseline": "3.4",   "target": "≥4.0",  "actual": "3.7",   "status": "partial",  "note": "Early improvement; 6-week full CSAT cycle needed"},
+          {"metric": "siu_referral_accuracy",   "baseline": "61%",   "target": "≥90%",  "actual": "87%",   "status": "partial",  "note": "3% from target; expected to hit 90% as model stabilizes"},
+          {"metric": "fraud_f1_score",          "baseline": "N/A",   "target": "≥0.85", "actual": "0.87",  "status": "exceeded", "note": "Live F1 slightly exceeds test set score"}
+        ],
+        "waste_signals": [
+          {"waste_id": "WASTE-001", "type": "waiting",        "description": "37 claims stuck in MEDIUM risk queue during 3-hour scoring service maintenance window", "cost_usd": 15800},
+          {"waste_id": "WASTE-002", "type": "over_processing","description": "14% of AUTO_ADJUDICATE claims still receiving human spot-check — legacy habit", "cost_usd": 48000}
+        ],
+        "kill_invest_recommendations": [
+          {"initiative_id": "INIT-001", "recommendation": "invest", "rationale": "All metrics trending toward target. $1.1M annualized leakage reduction in 14 days. Continue to 30-day review."},
+          {"initiative_id": "INIT-004_NEW", "recommendation": "invest", "rationale": "WASTE-002 reveals $48K/month from adjuster over-review of auto-adjudicated claims — new initiative for adjuster behavior change + guardrails."}
+        ],
+        "strategy_recalibration_signals": {
+          "new_initiatives_proposed": ["Adjuster workflow guardrails to eliminate WASTE-002 ($48K/month opportunity)"],
+          "initiatives_to_kill": [],
+          "capacity_freed_fte": 3.2,
+          "unresolved_problems": ["Provider phantom billing Health gap (P2 — sprint 2 mitigation active)"]
+        },
+        "triad_status": "ALIGNED"
+      },
+      "triad_decision": {
+        "product": "INVEST. All 8 metrics trending toward targets. Fraud leakage reduced $1.1M annualized in 14 days. New waste signal: adjuster over-review = $48K/month opportunity.",
+        "architecture": "System performance exceeded expectations (201ms p95 vs 300ms target). No architectural debt identified.",
+        "engineering": "Live F1=0.87 exceeds test F1=0.85. Model performing better than expected on live data.",
+        "alignment": "FULLY ALIGNED — Continue investment. Recalibrate strategy with new WASTE-002 initiative. Return to Strategy Agent for next cycle."
+      },
+      "handoff_to": "strategy-portfolio",
+      "status": "SUCCESS"
+    },
+    {
+      "step": 12,
+      "stage": "Strategy (Recalibration)",
+      "agent": "strategy-portfolio",
+      "trigger": "OUTCOME_FEEDBACK_RECEIVED",
+      "elapsed_day": 48,
+      "key_inputs": {
+        "outcome_report": "SIM-001 Step 11 output",
+        "recalibration_signals": {
+          "new_initiative": "Adjuster workflow guardrails (WASTE-002, $48K/month)",
+          "capacity_freed_fte": 3.2,
+          "continuing_initiative": "INIT-001 fraud detection (30-day review pending)"
+        }
+      },
+      "key_outputs": {
+        "portfolio_updated": true,
+        "new_ranked_initiatives": [
+          {"initiative_id": "INIT-001", "title": "Fraud Detection Enhancement (continuing)", "wsjf_score": 7.1, "note": "Reduced WSJF — significant progress made, value accruing"},
+          {"initiative_id": "INIT-005", "title": "Adjuster Workflow Guardrails (WASTE-002)",  "wsjf_score": 6.8, "cost_of_delay_weekly_usd": 12000},
+          {"initiative_id": "INIT-002", "title": "CAT Event Claims Automation",               "wsjf_score": 5.2}
+        ],
+        "freed_capacity_allocated": "3.2 FTE to INIT-005 sprint 2",
+        "feedback_loop_closed": true
+      },
+      "simulation_note": "FEEDBACK LOOP CLOSED. The PDLC cycle is complete. Continuous learning from deployed outcomes has recalibrated the strategy portfolio. The system is operating as designed.",
+      "status": "SUCCESS — LOOP CLOSED"
+    }
+  ],
+  "summary": {
+    "total_steps": 12,
+    "total_elapsed_days": 48,
+    "agents_invoked": 12,
+    "triad_conflicts_detected": 1,
+    "triad_conflicts_resolved": 1,
+    "feedback_loops_triggered": 0,
+    "release_outcome": "GO",
+    "deployment_outcome": "4-stage canary PASSED, 0 rollback triggers",
+    "outcomes_at_14_days": {
+      "fraud_leakage_reduction_annualized_usd": 1100000,
+      "manual_review_rate_reduction_pct": 12,
+      "system_latency_improvement_pct": 89,
+      "fraud_f1_live": 0.87
+    },
+    "next_cycle_trigger": "Day 76 — 30-day outcome review + INIT-005 sprint 1 kickoff"
+  },
+  "artifacts_produced": [
+    {"step": 1, "artifact": "Portfolio ranking (WSJF-scored)",                      "file": "claims-data/samples/ (strategy output)"},
+    {"step": 2, "artifact": "3 problem clusters with evidence",                      "file": "claims-data/samples/ (discovery output)"},
+    {"step": 3, "artifact": "PRD-001 with 12 stories and 28 ACs",                   "file": "claims-data/samples/fraud-detection-prd.json"},
+    {"step": 4, "artifact": "3 ADRs: model selection, service architecture, features","file": "claims-data/samples/fraud-detection-adr.json"},
+    {"step": 5, "artifact": "OpenAPI 3.1 spec — 4 endpoints, 4 contracts",          "file": "claims-data/samples/fraud-detection-api-spec.json"},
+    {"step": 6, "artifact": "8 code artifacts (Python FastAPI + LightGBM + SHAP)",  "file": "claims-data/samples/ (engineering output)"},
+    {"step": 7, "artifact": "Security scan: 2 non-blocking findings, 0 violations", "file": "claims-data/samples/ (security output)"},
+    {"step": 8, "artifact": "9 tests (6 unit + 3 integration), F1=0.85, 84.2% cov", "file": "claims-data/samples/fraud-detection-test-plan.json"},
+    {"step": 9, "artifact": "Release risk score 18 (LOW), GO decision",             "file": "claims-data/samples/fraud-detection-release-risk.json"},
+    {"step": 10,"artifact": "4-stage canary deployment plan + rollback triggers",   "file": "claims-data/samples/ (deployment output)"},
+    {"step": 11,"artifact": "Outcome scorecard: 8 metrics, waste signals, recommendations", "file": "claims-data/samples/ (outcome output)"},
+    {"step": 12,"artifact": "Updated portfolio with recalibrated WSJF scores",      "file": "claims-data/samples/ (strategy recalibration)"}
+  ]
+}

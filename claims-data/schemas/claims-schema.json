@@ -1,0 +1,96 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "InsuranceClaimsDataset",
+  "description": "Schema for the synthetic insurance claims dataset used across all PDLC agents.",
+  "type": "object",
+  "required": ["metadata", "claims", "customer_signals", "operational_metrics", "constraints", "engineering_context"],
+  "properties": {
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "dataset_version": {"type": "string"},
+        "generated_date": {"type": "string", "format": "date"},
+        "total_claims": {"type": "integer"},
+        "description": {"type": "string"}
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["Claim_ID","Policy_ID","Customer_ID","Claim_Type","Claim_Amount","Fraud_Flag","Claim_Status","Time_to_Process","Incident_Description","Region","Adjuster_Notes"],
+        "properties": {
+          "Claim_ID":            {"type": "string", "pattern": "^CLM-\\d{4}-\\d{4}$"},
+          "Policy_ID":           {"type": "string"},
+          "Customer_ID":         {"type": "string"},
+          "Claim_Type":          {"type": "string", "enum": ["Auto","Health","Property"]},
+          "Claim_Amount":        {"type": "number", "minimum": 0},
+          "Fraud_Flag":          {"type": "boolean"},
+          "Claim_Status":        {"type": "string", "enum": ["Open","Approved","Denied"]},
+          "Time_to_Process":     {"type": "number", "description": "Days to process claim"},
+          "Incident_Description":{"type": "string"},
+          "Region":              {"type": "string", "enum": ["Northeast","Southeast","Midwest","South","West","Southwest"]},
+          "Adjuster_Notes":      {"type": "string"}
+        }
+      }
+    },
+    "customer_signals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["Customer_ID","Call_Logs","Complaint_Categories","Escalations","CSAT"],
+        "properties": {
+          "Customer_ID": {"type": "string"},
+          "Call_Logs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date":         {"type": "string", "format": "date"},
+                "duration_min": {"type": "number"},
+                "topic":        {"type": "string"},
+                "sentiment":    {"type": "string", "enum": ["positive","neutral","frustrated","anxious","hostile","distressed"]}
+              }
+            }
+          },
+          "Complaint_Categories": {"type": "array", "items": {"type": "string"}},
+          "Escalations": {"type": "integer", "minimum": 0},
+          "CSAT": {"type": "number", "minimum": 1, "maximum": 5}
+        }
+      }
+    },
+    "operational_metrics": {
+      "type": "object",
+      "properties": {
+        "avg_cost_per_claim":           {"type": "object"},
+        "avg_cycle_time_days":          {"type": "object"},
+        "fraud_detection_rate_current": {"type": "number"},
+        "fraud_leakage_estimated_annual_usd": {"type": "number"},
+        "manual_review_rate":           {"type": "number"},
+        "siu_referral_rate":            {"type": "number"},
+        "auto_adjudication_rate":       {"type": "number"},
+        "system_latency_p95_ms":        {"type": "number"},
+        "adjuster_utilization":         {"type": "number"},
+        "open_claim_backlog":           {"type": "integer"},
+        "avg_csat_score":               {"type": "number"},
+        "capacity":                     {"type": "object"}
+      }
+    },
+    "constraints": {
+      "type": "object",
+      "properties": {
+        "regulatory":         {"type": "array"},
+        "fraud_thresholds":   {"type": "object"},
+        "audit_requirements": {"type": "object"}
+      }
+    },
+    "engineering_context": {
+      "type": "object",
+      "properties": {
+        "api_standards":      {"type": "object"},
+        "security_policies":  {"type": "object"},
+        "coding_guidelines":  {"type": "object"}
+      }
+    }
+  }
+}

@@ -1,0 +1,282 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AgentIOSchemas",
+  "description": "Input/Output schemas for all 12 PDLC agents in the Insurance Claims multi-agent system.",
+  "definitions": {
+    "TriadAlignment": {
+      "type": "object",
+      "required": ["product_view","architecture_view","engineering_view","alignment_summary"],
+      "properties": {
+        "product_view": {
+          "type": "object",
+          "properties": {
+            "value_statement": {"type": "string"},
+            "customer_impact": {"type": "string"},
+            "priority_rationale": {"type": "string"},
+            "success_metrics": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "architecture_view": {
+          "type": "object",
+          "properties": {
+            "constraints": {"type": "array", "items": {"type": "string"}},
+            "scalability_notes": {"type": "string"},
+            "integration_points": {"type": "array", "items": {"type": "string"}},
+            "compliance_guardrails": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "engineering_view": {
+          "type": "object",
+          "properties": {
+            "feasibility": {"type": "string", "enum": ["high","medium","low"]},
+            "effort_estimate_sprints": {"type": "number"},
+            "complexity": {"type": "string", "enum": ["low","medium","high","very_high"]},
+            "dependencies": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "alignment_summary": {
+          "type": "object",
+          "required": ["agreements","tradeoffs","risks","open_conflicts"],
+          "properties": {
+            "agreements":     {"type": "array", "items": {"type": "string"}},
+            "tradeoffs":      {"type": "array", "items": {"type": "string"}},
+            "risks":          {"type": "array", "items": {"type": "string"}},
+            "open_conflicts": {"type": "array", "items": {"type": "string"}}
+          }
+        }
+      }
+    },
+    "AgentEnvelope": {
+      "type": "object",
+      "required": ["agent","version","timestamp","triad_alignment","trigger_next_agent","handoff_payload"],
+      "properties": {
+        "agent":              {"type": "string"},
+        "version":            {"type": "string"},
+        "timestamp":          {"type": "string", "format": "date-time"},
+        "triad_alignment":    {"$ref": "#/definitions/TriadAlignment"},
+        "trigger_next_agent": {"type": ["string","null"]},
+        "handoff_payload":    {"type": "object"}
+      }
+    }
+  },
+  "agents": {
+    "strategy_portfolio": {
+      "input": {
+        "trigger": {"type": "string", "enum": ["quarterly_planning","market_signal","portfolio_review","outcome_feedback"]},
+        "claims_dataset_ref": {"type": "string"},
+        "current_portfolio": {"type": "array"},
+        "constraints": {"type": "object"},
+        "upstream_outputs": {"outcome_agent_report": {"type": ["object","null"]}}
+      },
+      "output": {
+        "allOf": [{"$ref": "#/definitions/AgentEnvelope"}],
+        "properties": {
+          "ranked_initiatives": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "initiative_id":          {"type": "string"},
+                "title":                  {"type": "string"},
+                "description":            {"type": "string"},
+                "cost_of_delay_weekly":   {"type": "number"},
+                "wsjf_score":             {"type": "number"},
+                "impacted_claim_types":   {"type": "array"},
+                "dependency_ids":         {"type": "array"},
+                "capacity_required_fte":  {"type": "number"}
+              }
+            }
+          },
+          "dependency_map":    {"type": "object"},
+          "capacity_conflicts":{"type": "array"}
+        }
+      }
+    },
+    "problem_discovery": {
+      "input": {
+        "strategy_output": {"$ref": "#/definitions/AgentEnvelope"},
+        "claims_dataset_ref": {"type": "string"}
+      },
+      "output": {
+        "allOf": [{"$ref": "#/definitions/AgentEnvelope"}],
+        "properties": {
+          "problem_clusters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "cluster_id":          {"type": "string"},
+                "label":               {"type": "string"},
+                "affected_claim_types":{"type": "array"},
+                "evidence":            {"type": "array"},
+                "frequency":           {"type": "number"},
+                "estimated_annual_cost_usd": {"type": "number"}
+              }
+            }
+          },
+          "problem_statements": {"type": "array"},
+          "opportunity_sizing":  {"type": "object"}
+        }
+      }
+    },
+    "prd_backlog": {
+      "input": {
+        "discovery_output": {"$ref": "#/definitions/AgentEnvelope"},
+        "claims_dataset_ref": {"type": "string"}
+      },
+      "output": {
+        "allOf": [{"$ref": "#/definitions/AgentEnvelope"}],
+        "properties": {
+          "prd": {"type": "object"},
+          "epics": {"type": "array"},
+          "features": {"type": "array"},
+          "user_stories": {"type": "array"},
+          "acceptance_criteria": {"type": "array"},
+          "assumptions": {"type": "array"},
+          "open_questions": {"type": "array"}
+        }
+      }
+    },
+    "architecture_decision": {
+      "input": {
+        "prd_output": {"$ref": "#/definitions/AgentEnvelope"},
+        "claims_dataset_ref": {"type": "string"}
+      },
+      "output": {
+        "allOf": [{"$ref": "#/definitions/AgentEnvelope"}],
+        "properties": {
+          "architecture_options": {"type": "array"},
+          "adrs":                 {"type": "array"},
+          "risk_analysis":        {"type": "object"},
+          "tradeoff_matrix":      {"type": "array"}
+        }
+      }
+    },
+    "interface_contract": {
+      "input": {
+        "architecture_output": {"$ref": "#/definitions/AgentEnvelope"},
+        "claims_dataset_ref": {"type": "string"}
+      },
+      "output": {
+        "allOf": [{"$ref": "#/definitions/AgentEnvelope"}],
+        "properties": {
+          "openapi_spec":          {"type": "object"},
+          "compatibility_report":  {"type": "object"},
+          "change_impact_analysis":{"type": "object"}
+        }
+      }
+    },
+    "engineering": {
+      "input": {
+        "interface_output":      {"$ref": "#/definitions/AgentEnvelope"},
+        "architecture_output":   {"$ref": "#/definitions/AgentEnvelope"},
+        "claims_dataset_ref":    {"type": "string"}
+      },
+      "output": {
+        "allOf": [{"$ref": "#/definitions/AgentEnvelope"}],
+        "properties": {
+          "code_artifacts":  {"type": "array"},
+          "pr_summaries":    {"type": "array"},
+          "coverage_report": {"type": "object"}
+        }
+      }
+    },
+    "security_compliance": {
+      "input": {
+        "engineering_output": {"$ref": "#/definitions/AgentEnvelope"},
+        "claims_dataset_ref": {"type": "string"}
+      },
+      "output": {
+        "allOf": [{"$ref": "#/definitions/AgentEnvelope"}],
+        "properties": {
+          "vulnerabilities":    {"type": "array"},
+          "compliance_violations": {"type": "array"},
+          "remediation_actions":   {"type": "array"},
+          "overall_risk_level":    {"type": "string", "enum": ["critical","high","medium","low"]}
+        }
+      }
+    },
+    "test_quality": {
+      "input": {
+        "engineering_output":         {"$ref": "#/definitions/AgentEnvelope"},
+        "security_compliance_output": {"$ref": "#/definitions/AgentEnvelope"},
+        "claims_dataset_ref":         {"type": "string"}
+      },
+      "output": {
+        "allOf": [{"$ref": "#/definitions/AgentEnvelope"}],
+        "properties": {
+          "unit_tests":         {"type": "array"},
+          "integration_tests":  {"type": "array"},
+          "coverage_metrics":   {"type": "object"},
+          "risk_test_map":      {"type": "array"}
+        }
+      }
+    },
+    "release_readiness": {
+      "input": {
+        "test_output":               {"$ref": "#/definitions/AgentEnvelope"},
+        "security_compliance_output":{"$ref": "#/definitions/AgentEnvelope"},
+        "prd_output":                {"$ref": "#/definitions/AgentEnvelope"},
+        "claims_dataset_ref":        {"type": "string"}
+      },
+      "output": {
+        "allOf": [{"$ref": "#/definitions/AgentEnvelope"}],
+        "properties": {
+          "release_risk_score":   {"type": "number", "minimum": 0, "maximum": 100},
+          "go_no_go":             {"type": "string", "enum": ["GO","NO_GO","CONDITIONAL_GO"]},
+          "go_conditions":        {"type": "array"},
+          "mitigation_plan":      {"type": "array"}
+        }
+      }
+    },
+    "deployment_change_safety": {
+      "input": {
+        "release_output":     {"$ref": "#/definitions/AgentEnvelope"},
+        "claims_dataset_ref": {"type": "string"}
+      },
+      "output": {
+        "allOf": [{"$ref": "#/definitions/AgentEnvelope"}],
+        "properties": {
+          "deployment_risk_flags": {"type": "array"},
+          "canary_plan":           {"type": "object"},
+          "rollback_triggers":     {"type": "array"}
+        }
+      }
+    },
+    "incident_analysis": {
+      "input": {
+        "incident_alert":            {"type": "object"},
+        "deployment_output":         {"$ref": "#/definitions/AgentEnvelope"},
+        "operational_metrics_ref":   {"type": "string"},
+        "claims_dataset_ref":        {"type": "string"}
+      },
+      "output": {
+        "allOf": [{"$ref": "#/definitions/AgentEnvelope"}],
+        "properties": {
+          "incident_timeline":      {"type": "array"},
+          "root_cause_hypotheses":  {"type": "array"},
+          "fix_recommendations":    {"type": "array"},
+          "severity":               {"type": "string", "enum": ["P1","P2","P3","P4"]}
+        }
+      }
+    },
+    "outcome_optimization": {
+      "input": {
+        "deployment_output":    {"$ref": "#/definitions/AgentEnvelope"},
+        "operational_metrics_ref": {"type": "string"},
+        "prd_output":           {"$ref": "#/definitions/AgentEnvelope"},
+        "claims_dataset_ref":   {"type": "string"}
+      },
+      "output": {
+        "allOf": [{"$ref": "#/definitions/AgentEnvelope"}],
+        "properties": {
+          "adoption_metrics":          {"type": "object"},
+          "flow_efficiency_insights":  {"type": "array"},
+          "waste_signals":             {"type": "array"},
+          "kill_invest_recommendations":{"type": "array"},
+          "trigger_next_agent":        {"type": "string", "enum": ["strategy-portfolio","none"]}
+        }
+      }
+    }
+  }
+}

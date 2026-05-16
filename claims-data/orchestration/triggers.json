@@ -1,0 +1,189 @@
+{
+  "trigger_registry_version": "1.0",
+  "description": "Trigger conditions and failure conditions for all 12 PDLC agents in the Insurance Claims multi-agent system.",
+  "triggers": [
+    {
+      "agent_id": "strategy-portfolio",
+      "trigger_events": [
+        {"event": "QUARTERLY_PLANNING_START",    "description": "First Monday of each quarter", "automated": true},
+        {"event": "OUTCOME_FEEDBACK_RECEIVED",   "description": "Outcome agent delivers recalibration_signals", "automated": true},
+        {"event": "REGULATORY_CHANGE_DETECTED",  "description": "New regulation with compliance deadline < 90 days", "automated": false},
+        {"event": "PORTFOLIO_CAPACITY_BREACH",   "description": "Adjuster utilization exceeds 85%", "automated": true},
+        {"event": "FRAUD_VARIANCE_ALERT",        "description": "Fraud leakage varies > 10% from quarterly baseline", "automated": true}
+      ],
+      "failure_conditions": [
+        "claims_dataset_ref not accessible",
+        "fewer than 3 initiatives ranked",
+        "cost_of_delay not quantified",
+        "triad_alignment section missing or incomplete"
+      ],
+      "on_failure": "halt_and_log"
+    },
+    {
+      "agent_id": "problem-discovery",
+      "trigger_events": [
+        {"event": "STRATEGY_HANDOFF",            "description": "strategy-portfolio outputs handoff_payload with selected_initiative_id", "automated": true},
+        {"event": "INCIDENT_PATTERN_DETECTED",   "description": "Incident analysis surfaces recurring failure pattern", "automated": true}
+      ],
+      "failure_conditions": [
+        "problem cluster has fewer than 2 evidence points",
+        "opportunity sizing not quantified in USD",
+        "problem statements not in prescribed format",
+        "triad_alignment section missing"
+      ],
+      "on_failure": "return_to_strategy_portfolio"
+    },
+    {
+      "agent_id": "prd-backlog",
+      "trigger_events": [
+        {"event": "DISCOVERY_HANDOFF",           "description": "problem-discovery outputs validated problem statements", "automated": true},
+        {"event": "SCOPE_CHANGE_REQUEST",        "description": "Stakeholder requests scope change requiring PRD update", "automated": false},
+        {"event": "ARCHITECTURE_GAP_IDENTIFIED", "description": "Architecture agent identifies requirement gap", "automated": true}
+      ],
+      "failure_conditions": [
+        "user story missing acceptance criteria",
+        "success metrics not measurable",
+        "PRD missing regulatory requirements section",
+        "story points not estimated and not flagged as spike"
+      ],
+      "on_failure": "return_to_problem_discovery"
+    },
+    {
+      "agent_id": "architecture-decision",
+      "trigger_events": [
+        {"event": "PRD_HANDOFF",                 "description": "prd-backlog outputs approved epics and NFR summary", "automated": true},
+        {"event": "ENGINEERING_ADR_CONFLICT",    "description": "Engineering agent detects architectural mismatch", "automated": true},
+        {"event": "SECURITY_COMPLIANCE_GAP",     "description": "Security agent identifies compliance gap requiring architectural change", "automated": true}
+      ],
+      "failure_conditions": [
+        "fewer than 2 architecture options evaluated per decision",
+        "ADR missing consequences section",
+        "no compliance risk assessed for health or auto claim features",
+        "component diagram missing"
+      ],
+      "on_failure": "return_to_prd_backlog"
+    },
+    {
+      "agent_id": "interface-contract",
+      "trigger_events": [
+        {"event": "ARCHITECTURE_HANDOFF",        "description": "architecture-decision outputs accepted ADRs and component contracts", "automated": true},
+        {"event": "CONSUMER_CHANGE_REQUEST",     "description": "Consumer service requests new endpoint or payload change", "automated": false},
+        {"event": "SECURITY_AUDIT_FINDING",      "description": "Security audit identifies missing auth on endpoint", "automated": true}
+      ],
+      "failure_conditions": [
+        "endpoint missing OAuth 2.0 security",
+        "PII fields not flagged with x-pii: true",
+        "inline schemas used instead of $ref components",
+        "breaking change without migration guide"
+      ],
+      "on_failure": "return_to_architecture_decision"
+    },
+    {
+      "agent_id": "engineering",
+      "trigger_events": [
+        {"event": "CONTRACT_HANDOFF",            "description": "interface-contract outputs approved contract IDs and OpenAPI spec", "automated": true},
+        {"event": "SECURITY_REMEDIATION",        "description": "security-compliance returns artifacts requiring remediation", "automated": true},
+        {"event": "TEST_COVERAGE_FAILURE",       "description": "test-quality reports coverage < 80%", "automated": true},
+        {"event": "RELEASE_NO_GO_ENGINEERING",   "description": "release-readiness NO_GO with engineering as risk owner", "automated": true},
+        {"event": "INCIDENT_HOTFIX",             "description": "incident-analysis requests hotfix for affected artifacts", "automated": true}
+      ],
+      "failure_conditions": [
+        "hardcoded credentials detected in any artifact",
+        "test coverage < 80% and no plan to increase",
+        "ADR deviation not flagged as open conflict",
+        "missing feature flag on new behavior",
+        "CVSS >= 7.0 dependency not replaced"
+      ],
+      "on_failure": "halt_release_pipeline"
+    },
+    {
+      "agent_id": "security-compliance",
+      "trigger_events": [
+        {"event": "ENGINEERING_HANDOFF",         "description": "engineering outputs artifact_ids and PR summaries", "automated": true},
+        {"event": "PENETRATION_TEST_RESULT",     "description": "External pen test identifies new vulnerability", "automated": false},
+        {"event": "REGULATORY_RESCAN",           "description": "Regulatory change requires re-scan of deployed code", "automated": false}
+      ],
+      "failure_conditions": [
+        "secrets detected in code artifacts",
+        "HIPAA violation in health claim handler",
+        "audit log completeness < 95%",
+        "CVSS >= 9.0 finding unresolved"
+      ],
+      "on_failure": "return_to_engineering_with_remediation"
+    },
+    {
+      "agent_id": "test-quality",
+      "trigger_events": [
+        {"event": "SECURITY_CLEARED",            "description": "security-compliance outputs release_blocked=false", "automated": true},
+        {"event": "ENGINEERING_REMEDIATION_COMPLETE", "description": "Engineering agent delivers updated artifacts after remediation", "automated": true}
+      ],
+      "failure_conditions": [
+        "coverage < 80%",
+        "acceptance criterion with zero test coverage",
+        "fraud F1 score < 0.85",
+        "any integration test failing in staging"
+      ],
+      "on_failure": "return_to_engineering"
+    },
+    {
+      "agent_id": "release-readiness",
+      "trigger_events": [
+        {"event": "TESTS_PASSING",               "description": "test-quality confirms all_tests_passing=true and coverage >= 80", "automated": true},
+        {"event": "REGULATORY_DEADLINE",         "description": "Compliance deadline within 14 days — expedited review", "automated": true},
+        {"event": "P1_HOTFIX",                   "description": "P1 incident requires emergency release", "automated": false}
+      ],
+      "failure_conditions": [
+        "test output missing fraud F1 score",
+        "security output missing release_blocked field",
+        "Go/No-Go issued without completing readiness checklist"
+      ],
+      "on_failure": "request_missing_inputs"
+    },
+    {
+      "agent_id": "deployment-change-safety",
+      "trigger_events": [
+        {"event": "RELEASE_APPROVED",            "description": "release-readiness outputs GO or CONDITIONAL_GO", "automated": true},
+        {"event": "CONDITIONS_MET",              "description": "All CONDITIONAL_GO conditions verified by owners", "automated": false},
+        {"event": "P1_EMERGENCY_DEPLOY",         "description": "P1 incident commander approves emergency deployment", "automated": false}
+      ],
+      "failure_conditions": [
+        "deployment attempted during CAT event window",
+        "pre-deploy checklist not 100% complete",
+        "rollback plan missing database rollback when schema change present",
+        "no automated rollback trigger configured"
+      ],
+      "on_failure": "block_deployment"
+    },
+    {
+      "agent_id": "incident-analysis",
+      "trigger_events": [
+        {"event": "ROLLBACK_TRIGGER_FIRED",      "description": "Deployment agent automated rollback fires", "automated": true},
+        {"event": "SLO_BREACH_ALERT",            "description": "Monitoring alert fires with SLO breach", "automated": true},
+        {"event": "CUSTOMER_ESCALATION_SURGE",   "description": "Customer escalation volume > 5 in 30 minutes", "automated": true},
+        {"event": "SIU_SYSTEM_UNAVAILABILITY",   "description": "SIU investigator reports system unavailable", "automated": false}
+      ],
+      "failure_conditions": [
+        "P1 incident without draft timeline in 15 minutes",
+        "hypothesis without supporting evidence",
+        "regulatory notification required but not flagged"
+      ],
+      "on_failure": "escalate_to_human_immediately"
+    },
+    {
+      "agent_id": "outcome-optimization",
+      "trigger_events": [
+        {"event": "OBSERVATION_PERIOD_COMPLETE", "description": "14 days after full deployment rollout", "automated": true},
+        {"event": "INCIDENT_RESOLVED",           "description": "Incident analysis confirms resolution", "automated": true},
+        {"event": "QUARTERLY_REVIEW",            "description": "Portfolio review requires ROI assessment", "automated": true},
+        {"event": "EARLY_READOUT_REQUEST",       "description": "Product team requests 7-day readout", "automated": false}
+      ],
+      "failure_conditions": [
+        "outcome scorecard missing any PRD success metric",
+        "no waste signals identified (likely insufficient data)",
+        "kill/invest recommendations not backed by data",
+        "strategy recalibration signals missing"
+      ],
+      "on_failure": "extend_observation_window"
+    }
+  ]
+}

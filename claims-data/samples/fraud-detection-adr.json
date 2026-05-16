@@ -1,0 +1,188 @@
+{
+  "agent": "architecture-decision",
+  "version": "1.0",
+  "timestamp": "2026-05-16T11:00:00Z",
+  "adrs": [
+    {
+      "adr_id": "ADR-001",
+      "title": "ML Model Selection for Real-Time Fraud Scoring",
+      "status": "accepted",
+      "context": "PRD-001 requires a fraud scoring service returning results in ≤300ms p95. The current rule-based engine achieves 61% detection. We need an ML approach that improves detection to ≥80% F1, provides feature importance for explainability (regulatory requirement), and can be retrained as fraud patterns evolve. Three model families were evaluated: gradient boosting (XGBoost/LightGBM), deep learning (LSTM for sequence patterns), and ensemble (stacked model combining both).",
+      "decision": "Adopt LightGBM as the primary fraud scoring model, with SHAP (SHapley Additive exPlanations) for feature importance generation. Deploy as a dedicated microservice with a synchronous REST endpoint and async batch re-scoring capability.",
+      "rationale": "LightGBM achieves the best balance of prediction quality (F1 ~0.88 in backtesting), inference latency (~45ms p95 — well within 300ms SLA), and explainability via SHAP. Deep learning LSTM achieved marginally higher recall but 180ms p95 latency and poor SHAP explainability for tabular data. The ensemble approach added 40ms and complexity without sufficient lift.",
+      "consequences": {
+        "positive": [
+          "F1 score of ~0.88 on backtested claims dataset — exceeds ≥0.85 target",
+          "SHAP values provide per-claim feature importance — satisfies regulatory explainability mandate",
+          "LightGBM is 3x faster than alternatives — 45ms p95 leaves headroom for network/serialization overhead",
+          "Model retraining pipeline is straightforward — monthly retraining feasible",
+          "Open source — no vendor lock-in"
+        ],
+        "negative": [
+          "LightGBM requires careful feature engineering — fraud patterns like staged collisions need engineered features (e.g., shared_adjuster_count, chiropractor_network_flag)",
+          "Model drift requires monitoring — fraud patterns evolve, monthly retraining schedule required",
+          "Imbalanced classes (35% fraud in dataset) require SMOTE or class weighting — adds preprocessing complexity"
+        ],
+        "neutral": [
+          "Model artifacts stored in cloud object storage (S3/GCS) — deployment pipeline integration required",
+          "Feature store needed for shared features across claim scoring and triage routing"
+        ]
+      },
+      "compliance_impact": "SHAP explainability satisfies the model_explainability_required audit requirement. Human review rule for claims >$50,000 enforced at application layer, not model layer.",
+      "linked_prd_id": "PRD-001",
+      "linked_epic_ids": ["E-001"],
+      "supersedes": null,
+      "review_date": "2026-11-16"
+    },
+    {
+      "adr_id": "ADR-002",
+      "title": "Fraud Scoring Service Architecture: Synchronous Microservice with Async Fallback",
+      "status": "accepted",
+      "context": "The fraud scoring service must integrate into the claim intake flow without blocking adjudication when the service is unavailable (circuit breaker requirement from Architecture view). Product requires real-time display of fraud score when adjuster opens a claim. Claims processing must never be blocked by a fraud scoring failure — regulatory 30-day mandate requires adjudication to proceed.",
+      "decision": "Deploy fraud scoring as a standalone microservice (Python FastAPI) with: (1) synchronous REST endpoint /v1/claims/{id}/fraud-score for real-time adjuster display; (2) async event-driven endpoint triggered by claim.intake events for auto-routing; (3) circuit breaker (Hystrix pattern) defaulting to MEDIUM risk when unavailable; (4) feature flag control via LaunchDarkly.",
+      "rationale": "Synchronous REST satisfies the adjuster UX requirement. The async path satisfies auto-routing without coupling to the synchronous latency budget. Circuit breaker default to MEDIUM risk (not HIGH or LOW) ensures claims neither auto-approve nor auto-SIU-refer without data, preserving human review while keeping processing moving.",
+      "consequences": {
+        "positive": [
+          "Claims adjudication never blocked by fraud scorer unavailability",
+          "Adjuster sees score in real-time — UX requirement met",
+          "Auto-routing via async path decouples latency requirements",
+          "LaunchDarkly flag allows instant kill switch if model produces unexpected outputs"
+        ],
+        "negative": [
+          "Two integration paths (sync + async) require dual testing surface area",
+          "Circuit breaker MEDIUM default means some high-fraud claims may not auto-route to SIU during outage — SIU must manually review MEDIUM claims during scorer downtime"
+        ],
+        "neutral": [
+          "Service discovery via Kubernetes service mesh",
+          "Separate deployment cycle from core claims system"
+        ]
+      },
+      "compliance_impact": "Async path ensures SIU referral is still generated within 7-day mandate window. Audit log entry created for every score regardless of path (sync/async). Circuit breaker events logged to audit trail.",
+      "linked_prd_id": "PRD-001",
+      "linked_epic_ids": ["E-001", "E-002"],
+      "supersedes": null,
+      "review_date": "2026-11-16"
+    },
+    {
+      "adr_id": "ADR-003",
+      "title": "Feature Engineering: Fraud Signal Features from Claims Dataset",
+      "status": "accepted",
+      "context": "LightGBM performance depends on feature quality. Raw claim fields (Claim_Amount, Claim_Type, Region) provide baseline signal. Fraud patterns in the dataset reveal higher-order signals that must be engineered: velocity patterns (multiple claims per policy per 90 days), network patterns (shared adjusters/providers), and temporal patterns (policy reinstatement before claim).",
+      "decision": "Engineer the following fraud signal features from claims data: (1) policy_lapse_reinstate_flag: policy reinstated within 30 days before claim date; (2) velocity_count_90d: claims on same Policy_ID in last 90 days; (3) shared_provider_network_flag: same provider/chiropractor across multiple unrelated claimants; (4) claim_amount_zscore: z-score of Claim_Amount vs. Claim_Type baseline; (5) region_fraud_rate: rolling 90-day fraud rate for claimant's Region; (6) prior_siu_referral_flag: any prior SIU referral on Customer_ID.",
+      "rationale": "Directly derived from fraud patterns identified in synthetic dataset. CLM-2026-0013 confirms policy_lapse_reinstate_flag. CLM-2026-0008 confirms shared_provider_network_flag. CLM-2026-0002 requires VIN history (external data). Feature importance from SHAP must be traceable to these engineered features for explainability.",
+      "consequences": {
+        "positive": [
+          "Each feature is directly explainable to adjusters and regulators",
+          "Pattern-based features improve recall on sophisticated fraud types",
+          "Features are derived from existing claims data — no new data sources required for initial deployment"
+        ],
+        "negative": [
+          "VIN history feature (CLM-2026-0002 pattern) requires external data integration (ISO VINCheck or CARFAX) — deferred to v2",
+          "Provider network graph feature requires graph database or ML — added complexity"
+        ],
+        "neutral": [
+          "Feature computation on each claim intake — adds ~10ms to scoring latency (within budget)"
+        ]
+      },
+      "compliance_impact": "Feature documentation required for model explainability report. FCRA: features derived from consumer credit or reports require FCRA compliance review — none of the initial features are consumer report data.",
+      "linked_prd_id": "PRD-001",
+      "linked_epic_ids": ["E-001"],
+      "supersedes": null,
+      "review_date": "2026-11-16"
+    }
+  ],
+  "architecture_options": [
+    {
+      "option_id": "ARCH-OPT-001",
+      "title": "LightGBM + SHAP (Recommended)",
+      "scores": {"performance": 5, "cost": 4, "compliance": 5, "maintainability": 4, "time_to_market": 4},
+      "total_score": 22,
+      "recommended": true
+    },
+    {
+      "option_id": "ARCH-OPT-002",
+      "title": "LSTM Deep Learning",
+      "scores": {"performance": 3, "cost": 3, "compliance": 3, "maintainability": 2, "time_to_market": 2},
+      "total_score": 13,
+      "recommended": false
+    },
+    {
+      "option_id": "ARCH-OPT-003",
+      "title": "Stacked Ensemble (LightGBM + LSTM)",
+      "scores": {"performance": 4, "cost": 2, "compliance": 4, "maintainability": 2, "time_to_market": 2},
+      "total_score": 14,
+      "recommended": false
+    }
+  ],
+  "risk_analysis": {
+    "technical_risks": [
+      {
+        "risk_id": "RISK-001",
+        "description": "Training data label quality: historical fraud labels estimated 15% incomplete — model may underperform on novel fraud patterns",
+        "probability": "medium",
+        "impact": "high",
+        "mitigation": "Active learning pipeline: SIU investigators label ambiguous cases monthly. Model retrained every 30 days. Minimum F1 threshold 0.83 triggers retraining alert."
+      },
+      {
+        "risk_id": "RISK-002",
+        "description": "Model drift: fraud patterns evolve — model performance degrades over time without retraining",
+        "probability": "high",
+        "impact": "high",
+        "mitigation": "Monthly automated retraining pipeline on rolling 24-month window. PSI (Population Stability Index) monitoring with alert at PSI > 0.2."
+      },
+      {
+        "risk_id": "RISK-003",
+        "description": "SIU referral volume surge: improving detection from 61% to 80% increases SIU referrals by ~30%",
+        "probability": "high",
+        "impact": "medium",
+        "mitigation": "Phased rollout via feature flag (10% → 30% → 60% → 100%) with SIU capacity review at each stage."
+      }
+    ],
+    "compliance_risks": [
+      {
+        "risk_id": "CRISK-001",
+        "description": "FCRA: fraud score used in denial of Auto/Property claim — adverse action notice required",
+        "probability": "high",
+        "impact": "critical",
+        "mitigation": "E-003 epic (Adverse Action Notice Generator) is must_have. Deploy before fraud-based auto-denial is enabled."
+      }
+    ]
+  },
+  "triad_alignment": {
+    "product_view": {
+      "value_statement": "LightGBM with SHAP delivers the fraud detection improvement (≥80%) and regulatory explainability required, within the product timeline.",
+      "customer_impact": "Legitimate claimants experience faster adjudication. Fraudulent actors experience faster investigation and denial.",
+      "priority_rationale": "ADR decisions enable E-001 and E-002 epics — the core of PRD-001.",
+      "success_metrics": ["fraud_detection_rate ≥80%", "fraud_model_F1 ≥0.85", "scoring_p95 ≤300ms"]
+    },
+    "architecture_view": {
+      "constraints": ["Circuit breaker default to MEDIUM prevents claims blocking", "SHAP satisfies explainability mandate", "Microservice isolation prevents core claims system coupling"],
+      "scalability_notes": "FastAPI with async endpoints handles 10x load. LightGBM inference is CPU-bound, not GPU — scales horizontally.",
+      "integration_points": ["Claim intake webhook", "SIU case management API", "Audit log service", "LaunchDarkly"],
+      "compliance_guardrails": ["Model explainability via SHAP", "FCRA adverse action via E-003", "7-year audit log retention"]
+    },
+    "engineering_view": {
+      "feasibility": "high",
+      "effort_estimate_sprints": 6,
+      "complexity": "high",
+      "dependencies": ["ML training infrastructure", "Feature store", "SIU API contract"]
+    },
+    "alignment_summary": {
+      "agreements": ["LightGBM is the correct model choice — all views agree", "Circuit breaker default to MEDIUM is the right balance", "SHAP is mandatory for compliance"],
+      "tradeoffs": ["Product wants <300ms; Engineering confirms 45ms model + overhead = ~200ms p95 — achievable but tight. Load testing required before go-live."],
+      "risks": ["SIU capacity surge is the highest operational risk — requires Product + Operations agreement on phased rollout"],
+      "open_conflicts": []
+    }
+  },
+  "trigger_next_agent": "interface-contract",
+  "handoff_payload": {
+    "accepted_adr_ids": ["ADR-001", "ADR-002", "ADR-003"],
+    "recommended_option_id": "ARCH-OPT-001",
+    "component_contracts_needed": [
+      "fraud-scoring-service REST API",
+      "SIU referral webhook",
+      "audit-log service write endpoint",
+      "claim-intake event schema"
+    ]
+  }
+}

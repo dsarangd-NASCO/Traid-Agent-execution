@@ -1,0 +1,288 @@
+{
+  "agent": "interface-contract",
+  "version": "1.0",
+  "timestamp": "2026-05-16T13:00:00Z",
+  "openapi_spec": {
+    "openapi": "3.1.0",
+    "info": {
+      "title": "Fraud Detection Service API",
+      "version": "1.0.0",
+      "description": "Real-time fraud risk scoring for insurance claims. Implements PRD-001 E-001. Every response includes SHAP-based explainability per ADR-001.",
+      "contact": {"name": "Claims Platform Engineering", "email": "claims-eng@insurer.internal"}
+    },
+    "servers": [
+      {"url": "https://api.claims.insurer.internal/v1", "description": "Production"},
+      {"url": "https://api-staging.claims.insurer.internal/v1", "description": "Staging"}
+    ],
+    "security": [{"BearerAuth": []}],
+    "paths": {
+      "/claims/{claim_id}/fraud-score": {
+        "get": {
+          "operationId": "getFraudScore",
+          "summary": "Get real-time fraud risk score for a claim",
+          "description": "Returns a fraud risk score (0.0–1.0), risk level, SHAP-based feature importance, and routing recommendation. Maps to US-001 AC-001/AC-002.",
+          "parameters": [
+            {
+              "name": "claim_id",
+              "in": "path",
+              "required": true,
+              "description": "Unique claim identifier (e.g. CLM-2026-0001)",
+              "schema": {"type": "string", "pattern": "^CLM-\\d{4}-\\d{4}$"}
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Fraud score returned successfully",
+              "content": {
+                "application/json": {
+                  "schema": {"$ref": "#/components/schemas/FraudScoreResponse"},
+                  "example": {
+                    "claim_id": "CLM-2026-0013",
+                    "fraud_risk_score": 0.82,
+                    "risk_level": "HIGH",
+                    "confidence": 0.91,
+                    "routing_recommendation": "SIU_REFERRAL",
+                    "explanation": {
+                      "summary": "High fraud risk due to policy lapse-reinstate pattern and damage inconsistency.",
+                      "feature_importance": [
+                        {"feature": "policy_lapse_reinstate_flag", "shap_value": 0.34, "direction": "increases_risk"},
+                        {"feature": "claim_amount_zscore", "shap_value": 0.21, "direction": "increases_risk"},
+                        {"feature": "velocity_count_90d", "shap_value": 0.18, "direction": "increases_risk"}
+                      ]
+                    },
+                    "human_review_required": false,
+                    "model_version": "lgbm-fraud-v1.2.0",
+                    "scored_at": "2026-05-16T13:00:01Z"
+                  }
+                }
+              }
+            },
+            "404": {"$ref": "#/components/responses/NotFound"},
+            "422": {"$ref": "#/components/responses/UnprocessableEntity"},
+            "503": {"$ref": "#/components/responses/ServiceUnavailable"}
+          },
+          "x-linked-story": "US-001",
+          "x-linked-adr": "ADR-001"
+        }
+      },
+      "/claims/{claim_id}/fraud-score/async": {
+        "post": {
+          "operationId": "requestAsyncFraudScore",
+          "summary": "Request async fraud scoring (for claim intake event flow)",
+          "description": "Enqueues a claim for async fraud scoring. Used by the claim intake event pipeline per ADR-002. Result delivered via webhook to SIU routing service.",
+          "parameters": [
+            {
+              "name": "claim_id",
+              "in": "path",
+              "required": true,
+              "schema": {"type": "string", "pattern": "^CLM-\\d{4}-\\d{4}$"}
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AsyncScoreRequest"}
+              }
+            }
+          },
+          "responses": {
+            "202": {
+              "description": "Scoring request accepted",
+              "content": {
+                "application/json": {
+                  "schema": {"$ref": "#/components/schemas/AsyncScoreAccepted"}
+                }
+              }
+            },
+            "409": {"$ref": "#/components/responses/Conflict"},
+            "503": {"$ref": "#/components/responses/ServiceUnavailable"}
+          },
+          "x-linked-story": "US-002",
+          "x-linked-adr": "ADR-002"
+        }
+      },
+      "/siu/referrals": {
+        "post": {
+          "operationId": "createSIUReferral",
+          "summary": "Create an SIU referral for a high-risk claim",
+          "description": "Creates an SIU investigation referral. Triggered automatically when fraud_risk_score ≥ 0.75. Maps to US-002 AC-003/AC-004.",
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/SIUReferralRequest"}
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "SIU referral created",
+              "content": {
+                "application/json": {
+                  "schema": {"$ref": "#/components/schemas/SIUReferralResponse"}
+                }
+              }
+            },
+            "400": {"$ref": "#/components/responses/BadRequest"},
+            "503": {"$ref": "#/components/responses/ServiceUnavailable"}
+          },
+          "x-linked-story": "US-002",
+          "x-compliance-rule": "SIU referral must be filed within 7 days of fraud suspicion"
+        }
+      },
+      "/audit/events": {
+        "post": {
+          "operationId": "logAuditEvent",
+          "summary": "Write audit log entry for a fraud scoring decision",
+          "description": "Records every fraud scoring decision for compliance. Mandatory per security_policies.logging. 7-year retention.",
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/AuditEventRequest"}
+              }
+            }
+          },
+          "responses": {
+            "201": {"description": "Audit event recorded"},
+            "400": {"$ref": "#/components/responses/BadRequest"}
+          },
+          "x-compliance-rule": "All claim access events must be audit-logged with user, timestamp, action"
+        }
+      }
+    },
+    "components": {
+      "schemas": {
+        "FraudScoreResponse": {
+          "type": "object",
+          "required": ["claim_id","fraud_risk_score","risk_level","routing_recommendation","explanation","model_version","scored_at"],
+          "properties": {
+            "claim_id":                {"type": "string", "x-pii": false},
+            "fraud_risk_score":        {"type": "number", "minimum": 0, "maximum": 1, "description": "Probability of fraud (0.0 = no risk, 1.0 = definite fraud)"},
+            "risk_level":              {"type": "string", "enum": ["LOW","MEDIUM","HIGH","CRITICAL"]},
+            "confidence":              {"type": "number", "minimum": 0, "maximum": 1},
+            "routing_recommendation":  {"type": "string", "enum": ["AUTO_ADJUDICATE","STANDARD_REVIEW","ENHANCED_REVIEW","SIU_REFERRAL"]},
+            "explanation": {
+              "type": "object",
+              "required": ["summary","feature_importance"],
+              "properties": {
+                "summary":           {"type": "string"},
+                "feature_importance":{
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "feature":    {"type": "string"},
+                      "shap_value": {"type": "number"},
+                      "direction":  {"type": "string", "enum": ["increases_risk","decreases_risk"]}
+                    }
+                  }
+                }
+              }
+            },
+            "human_review_required":   {"type": "boolean", "description": "true if Claim_Amount > $50,000"},
+            "model_version":           {"type": "string"},
+            "scored_at":               {"type": "string", "format": "date-time"}
+          }
+        },
+        "SIUReferralRequest": {
+          "type": "object",
+          "required": ["claim_id","fraud_risk_score","top_features","filed_by"],
+          "properties": {
+            "claim_id":         {"type": "string", "x-pii": false},
+            "fraud_risk_score": {"type": "number"},
+            "top_features":     {"type": "array", "items": {"type": "string"}},
+            "claimant_id_masked":{"type": "string", "description": "Last 4 digits only", "x-pii": true},
+            "claim_amount":     {"type": "number"},
+            "claim_type":       {"type": "string", "enum": ["Auto","Health","Property"]},
+            "filed_by":         {"type": "string", "description": "Service account or adjuster ID"},
+            "mandate_deadline": {"type": "string", "format": "date", "description": "7 days from fraud suspicion date"}
+          }
+        },
+        "SIUReferralResponse": {
+          "type": "object",
+          "properties": {
+            "referral_id":  {"type": "string"},
+            "created_at":   {"type": "string", "format": "date-time"},
+            "status":       {"type": "string", "enum": ["pending","assigned","investigating","closed"]},
+            "assigned_investigator": {"type": "string"}
+          }
+        },
+        "AsyncScoreRequest": {
+          "type": "object",
+          "required": ["callback_url","priority"],
+          "properties": {
+            "callback_url": {"type": "string", "format": "uri"},
+            "priority":     {"type": "string", "enum": ["normal","high"]},
+            "idempotency_key": {"type": "string", "description": "Required to prevent duplicate scoring"}
+          }
+        },
+        "AsyncScoreAccepted": {
+          "type": "object",
+          "properties": {
+            "job_id":       {"type": "string"},
+            "estimated_completion_seconds": {"type": "integer"},
+            "status":       {"type": "string", "enum": ["queued","processing"]}
+          }
+        },
+        "AuditEventRequest": {
+          "type": "object",
+          "required": ["event_type","claim_id","actor","timestamp","action"],
+          "properties": {
+            "event_type":  {"type": "string", "enum": ["fraud_score_computed","siu_referral_created","claim_status_changed","human_review_assigned"]},
+            "claim_id":    {"type": "string"},
+            "actor":       {"type": "string", "description": "Service account or user ID"},
+            "timestamp":   {"type": "string", "format": "date-time"},
+            "action":      {"type": "string"},
+            "metadata":    {"type": "object"}
+          }
+        },
+        "ProblemDetails": {
+          "type": "object",
+          "description": "RFC 7807 Problem Details",
+          "properties": {
+            "type":     {"type": "string", "format": "uri"},
+            "title":    {"type": "string"},
+            "status":   {"type": "integer"},
+            "detail":   {"type": "string"},
+            "instance": {"type": "string"}
+          }
+        }
+      },
+      "securitySchemes": {
+        "BearerAuth": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "JWT",
+          "description": "OAuth 2.0 JWT token. Scope required: claims:read for GET, claims:write for POST."
+        }
+      },
+      "responses": {
+        "BadRequest":           {"description": "400 Bad Request",           "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProblemDetails"}}}},
+        "NotFound":             {"description": "404 Not Found",             "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProblemDetails"}}}},
+        "Conflict":             {"description": "409 Conflict",              "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProblemDetails"}}}},
+        "UnprocessableEntity":  {"description": "422 Unprocessable Entity",  "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProblemDetails"}}}},
+        "ServiceUnavailable":   {"description": "503 Service Unavailable — circuit breaker open; claims adjudication continues with MEDIUM risk default", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ProblemDetails"}}}}
+      }
+    }
+  },
+  "contract_registry": [
+    {"contract_id": "C-001", "endpoint": "GET /claims/{claim_id}/fraud-score",   "owner_service": "fraud-scoring-service", "consumer_services": ["claims-adjudication-ui","claims-intake-service"], "linked_adr_id": "ADR-002", "linked_story_ids": ["US-001"]},
+    {"contract_id": "C-002", "endpoint": "POST /claims/{claim_id}/fraud-score/async", "owner_service": "fraud-scoring-service", "consumer_services": ["claims-intake-event-processor"], "linked_adr_id": "ADR-002", "linked_story_ids": ["US-002"]},
+    {"contract_id": "C-003", "endpoint": "POST /siu/referrals",                  "owner_service": "siu-routing-service",  "consumer_services": ["fraud-scoring-service","claims-adjudication"], "linked_adr_id": "ADR-002", "linked_story_ids": ["US-002"]},
+    {"contract_id": "C-004", "endpoint": "POST /audit/events",                   "owner_service": "audit-log-service",   "consumer_services": ["fraud-scoring-service","claims-intake-service"], "linked_adr_id": "ADR-002", "linked_story_ids": ["US-001","US-002"]}
+  ],
+  "triad_alignment": {
+    "product_view": {"value_statement": "All 4 endpoints cover the user story acceptance criteria. Routing recommendations directly drive adjuster workflow.", "customer_impact": "Real-time score display satisfies adjuster UX. PII masking in SIU referral protects claimant privacy.", "priority_rationale": "GET fraud-score is critical path for E-001. POST async is critical path for E-002.", "success_metrics": ["All US-001 and US-002 ACs covered by endpoint contract"]},
+    "architecture_view": {"constraints": ["OAuth 2.0 JWT on all endpoints — no exceptions", "PII fields marked x-pii:true", "RFC 7807 error responses", "503 circuit breaker default documented"], "scalability_notes": "Rate limiting 1000 req/min per client enforced at API gateway.", "integration_points": ["claims-adjudication-ui", "claims-intake-event-processor", "siu-routing-service", "audit-log-service"], "compliance_guardrails": ["SHAP explanation in every fraud score response", "SIU referral mandate_deadline field enforces 7-day requirement"]},
+    "engineering_view": {"feasibility": "high", "effort_estimate_sprints": 2, "complexity": "medium", "dependencies": ["Fraud scoring model deployed (ADR-001)", "SIU case management API available for contract testing"]},
+    "alignment_summary": {"agreements": ["All views agree on OpenAPI 3.1 contract-first approach", "Circuit breaker 503 response is correctly documented and understood by all consumers"], "tradeoffs": ["Async path adds complexity but is required for auto-routing scale"], "risks": ["SIU case management API availability for contract testing — external dependency"], "open_conflicts": []}
+  },
+  "trigger_next_agent": "engineering",
+  "handoff_payload": {
+    "openapi_spec_ref": "claims-data/samples/fraud-detection-api-spec.json",
+    "approved_contract_ids": ["C-001","C-002","C-003","C-004"],
+    "security_requirements": {"auth": "OAuth 2.0 JWT", "scopes": ["claims:read","claims:write"], "pii_fields_flagged": true}
+  }
+}

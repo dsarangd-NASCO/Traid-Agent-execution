@@ -1,0 +1,389 @@
+{
+  "metadata": {
+    "dataset_version": "1.0",
+    "generated_date": "2026-05-16",
+    "total_claims": 20,
+    "description": "Synthetic insurance claims dataset for multi-agent PDLC simulation. Central context for all 12 agents."
+  },
+  "claims": [
+    {
+      "Claim_ID": "CLM-2026-0001",
+      "Policy_ID": "POL-AUTO-10234",
+      "Customer_ID": "CUST-98712",
+      "Claim_Type": "Auto",
+      "Claim_Amount": 8500.00,
+      "Fraud_Flag": false,
+      "Claim_Status": "Approved",
+      "Time_to_Process": 4.2,
+      "Incident_Description": "Rear-end collision on I-95 northbound. Claimant vehicle struck by uninsured motorist.",
+      "Region": "Northeast",
+      "Adjuster_Notes": "Photos submitted. Repair estimate of $8,200 validated by certified shop. Rental authorized 7 days."
+    },
+    {
+      "Claim_ID": "CLM-2026-0002",
+      "Policy_ID": "POL-AUTO-10891",
+      "Customer_ID": "CUST-44231",
+      "Claim_Type": "Auto",
+      "Claim_Amount": 22000.00,
+      "Fraud_Flag": true,
+      "Claim_Status": "Denied",
+      "Time_to_Process": 18.5,
+      "Incident_Description": "Total loss reported after alleged flood damage. Vehicle found at auction 2 weeks prior.",
+      "Region": "Southeast",
+      "Adjuster_Notes": "VIN history check revealed vehicle sold at salvage auction 14 days before claim. Referred to SIU."
+    },
+    {
+      "Claim_ID": "CLM-2026-0003",
+      "Policy_ID": "POL-HLTH-30012",
+      "Customer_ID": "CUST-71093",
+      "Claim_Type": "Health",
+      "Claim_Amount": 14200.00,
+      "Fraud_Flag": false,
+      "Claim_Status": "Approved",
+      "Time_to_Process": 6.8,
+      "Incident_Description": "Emergency appendectomy. Admitted Northeast Medical Center 2026-03-12.",
+      "Region": "Northeast",
+      "Adjuster_Notes": "Pre-auth obtained. Bills matched procedure codes. EOB issued."
+    },
+    {
+      "Claim_ID": "CLM-2026-0004",
+      "Policy_ID": "POL-PROP-50482",
+      "Customer_ID": "CUST-20874",
+      "Claim_Type": "Property",
+      "Claim_Amount": 47000.00,
+      "Fraud_Flag": true,
+      "Claim_Status": "Open",
+      "Time_to_Process": 31.0,
+      "Incident_Description": "House fire claimed on 2026-02-01. Accelerant patterns found. Prior claim 6 months earlier.",
+      "Region": "Midwest",
+      "Adjuster_Notes": "Fire marshal report pending. Two prior property claims on same address in 18 months. SIU referral active."
+    },
+    {
+      "Claim_ID": "CLM-2026-0005",
+      "Policy_ID": "POL-AUTO-11002",
+      "Customer_ID": "CUST-33156",
+      "Claim_Type": "Auto",
+      "Claim_Amount": 3200.00,
+      "Fraud_Flag": false,
+      "Claim_Status": "Approved",
+      "Time_to_Process": 2.1,
+      "Incident_Description": "Side-swipe in parking lot. Minor body damage to driver-side door.",
+      "Region": "West",
+      "Adjuster_Notes": "Estimate from two shops aligned. Approved same day. No rental needed."
+    },
+    {
+      "Claim_ID": "CLM-2026-0006",
+      "Policy_ID": "POL-HLTH-30445",
+      "Customer_ID": "CUST-88341",
+      "Claim_Type": "Health",
+      "Claim_Amount": 890.00,
+      "Fraud_Flag": false,
+      "Claim_Status": "Approved",
+      "Time_to_Process": 1.5,
+      "Incident_Description": "Routine physical and blood work. Annual wellness visit.",
+      "Region": "South",
+      "Adjuster_Notes": "Standard wellness claim. Auto-adjudicated. No review required."
+    },
+    {
+      "Claim_ID": "CLM-2026-0007",
+      "Policy_ID": "POL-PROP-50901",
+      "Customer_ID": "CUST-55621",
+      "Claim_Type": "Property",
+      "Claim_Amount": 12400.00,
+      "Fraud_Flag": false,
+      "Claim_Status": "Approved",
+      "Time_to_Process": 7.3,
+      "Incident_Description": "Roof damage due to hailstorm. Documented by weather service data.",
+      "Region": "Midwest",
+      "Adjuster_Notes": "Weather verification matched. Contractor estimate reasonable. Approved."
+    },
+    {
+      "Claim_ID": "CLM-2026-0008",
+      "Policy_ID": "POL-AUTO-10673",
+      "Customer_ID": "CUST-12098",
+      "Claim_Type": "Auto",
+      "Claim_Amount": 55000.00,
+      "Fraud_Flag": true,
+      "Claim_Status": "Denied",
+      "Time_to_Process": 24.0,
+      "Incident_Description": "Staged collision at low-speed intersection. Three claimants with identical injuries.",
+      "Region": "Southeast",
+      "Adjuster_Notes": "Accident reconstruction showed inconsistency with reported speed. All three claimants used same chiropractor. SIU confirmed staged accident ring."
+    },
+    {
+      "Claim_ID": "CLM-2026-0009",
+      "Policy_ID": "POL-HLTH-31122",
+      "Customer_ID": "CUST-64872",
+      "Claim_Type": "Health",
+      "Claim_Amount": 6700.00,
+      "Fraud_Flag": true,
+      "Claim_Status": "Denied",
+      "Time_to_Process": 14.0,
+      "Incident_Description": "Billing for 22 physical therapy sessions. Records show only 8 attended.",
+      "Region": "Northeast",
+      "Adjuster_Notes": "Provider audit revealed upcoding and phantom billing. Claim denied. Provider referred to state insurance fraud bureau."
+    },
+    {
+      "Claim_ID": "CLM-2026-0010",
+      "Policy_ID": "POL-PROP-52100",
+      "Customer_ID": "CUST-30014",
+      "Claim_Type": "Property",
+      "Claim_Amount": 8900.00,
+      "Fraud_Flag": false,
+      "Claim_Status": "Approved",
+      "Time_to_Process": 5.6,
+      "Incident_Description": "Burst pipe caused water damage to basement. Restoration company contracted.",
+      "Region": "Northeast",
+      "Adjuster_Notes": "Plumbing report validates pipe failure. Restoration estimate reasonable."
+    },
+    {
+      "Claim_ID": "CLM-2026-0011",
+      "Policy_ID": "POL-AUTO-11340",
+      "Customer_ID": "CUST-77123",
+      "Claim_Type": "Auto",
+      "Claim_Amount": 9100.00,
+      "Fraud_Flag": false,
+      "Claim_Status": "Open",
+      "Time_to_Process": 11.0,
+      "Incident_Description": "Vehicle totaled in deer strike on rural highway. No other vehicles involved.",
+      "Region": "Midwest",
+      "Adjuster_Notes": "Police report obtained. Awaiting final ACV determination."
+    },
+    {
+      "Claim_ID": "CLM-2026-0012",
+      "Policy_ID": "POL-HLTH-31500",
+      "Customer_ID": "CUST-90234",
+      "Claim_Type": "Health",
+      "Claim_Amount": 128000.00,
+      "Fraud_Flag": false,
+      "Claim_Status": "Approved",
+      "Time_to_Process": 9.4,
+      "Incident_Description": "Cancer treatment: 6 cycles of chemotherapy. Major medical claim.",
+      "Region": "West",
+      "Adjuster_Notes": "Oncology pre-auth on file. All treatment dates and amounts verified against provider records."
+    },
+    {
+      "Claim_ID": "CLM-2026-0013",
+      "Policy_ID": "POL-AUTO-10990",
+      "Customer_ID": "CUST-41872",
+      "Claim_Type": "Auto",
+      "Claim_Amount": 17600.00,
+      "Fraud_Flag": true,
+      "Claim_Status": "Open",
+      "Time_to_Process": 21.0,
+      "Incident_Description": "Hit-and-run reported. Damage inconsistent with reported impact speed.",
+      "Region": "South",
+      "Adjuster_Notes": "Forensic analysis shows pre-existing damage. Customer had lapsed payment 30 days prior, then reinstated one day before claim."
+    },
+    {
+      "Claim_ID": "CLM-2026-0014",
+      "Policy_ID": "POL-PROP-53401",
+      "Customer_ID": "CUST-18203",
+      "Claim_Type": "Property",
+      "Claim_Amount": 230000.00,
+      "Fraud_Flag": false,
+      "Claim_Status": "Open",
+      "Time_to_Process": 28.0,
+      "Incident_Description": "Hurricane Ian structural damage. Category 4 impact zone. Complete roof loss.",
+      "Region": "Southeast",
+      "Adjuster_Notes": "State CAT desk assigned. Aerial imagery confirms damage consistent with CAT event. Engineering report ordered."
+    },
+    {
+      "Claim_ID": "CLM-2026-0015",
+      "Policy_ID": "POL-HLTH-32001",
+      "Customer_ID": "CUST-66012",
+      "Claim_Type": "Health",
+      "Claim_Amount": 2400.00,
+      "Fraud_Flag": false,
+      "Claim_Status": "Approved",
+      "Time_to_Process": 2.8,
+      "Incident_Description": "Minor surgery: tonsillectomy. Outpatient procedure.",
+      "Region": "Midwest",
+      "Adjuster_Notes": "Routine outpatient. Auto-adjudicated per standard schedule."
+    },
+    {
+      "Claim_ID": "CLM-2026-0016",
+      "Policy_ID": "POL-AUTO-11450",
+      "Customer_ID": "CUST-55502",
+      "Claim_Type": "Auto",
+      "Claim_Amount": 4800.00,
+      "Fraud_Flag": false,
+      "Claim_Status": "Approved",
+      "Time_to_Process": 3.0,
+      "Incident_Description": "Windshield replacement after road debris impact on I-10.",
+      "Region": "Southwest",
+      "Adjuster_Notes": "Comprehensive claim. No deductible waiver applicable. Approved."
+    },
+    {
+      "Claim_ID": "CLM-2026-0017",
+      "Policy_ID": "POL-PROP-54122",
+      "Customer_ID": "CUST-39401",
+      "Claim_Type": "Property",
+      "Claim_Amount": 19500.00,
+      "Fraud_Flag": true,
+      "Claim_Status": "Denied",
+      "Time_to_Process": 26.5,
+      "Incident_Description": "Theft of electronics and jewelry. Claimed items not covered under policy tier.",
+      "Region": "West",
+      "Adjuster_Notes": "No police report filed for 11 days. Jewelry values inflated vs purchase receipts. Denied."
+    },
+    {
+      "Claim_ID": "CLM-2026-0018",
+      "Policy_ID": "POL-HLTH-32400",
+      "Customer_ID": "CUST-82234",
+      "Claim_Type": "Health",
+      "Claim_Amount": 44000.00,
+      "Fraud_Flag": false,
+      "Claim_Status": "Approved",
+      "Time_to_Process": 8.1,
+      "Incident_Description": "Spinal fusion surgery. Post-op rehabilitation 12 sessions.",
+      "Region": "South",
+      "Adjuster_Notes": "Second opinion obtained per major surgery protocol. Approved per clinical guidelines."
+    },
+    {
+      "Claim_ID": "CLM-2026-0019",
+      "Policy_ID": "POL-AUTO-11601",
+      "Customer_ID": "CUST-29901",
+      "Claim_Type": "Auto",
+      "Claim_Amount": 6300.00,
+      "Fraud_Flag": false,
+      "Claim_Status": "Approved",
+      "Time_to_Process": 3.7,
+      "Incident_Description": "Hail damage to vehicle roof and hood. Quarter-sized hail event verified.",
+      "Region": "Midwest",
+      "Adjuster_Notes": "Weather report and photos match. PDR repair approved."
+    },
+    {
+      "Claim_ID": "CLM-2026-0020",
+      "Policy_ID": "POL-PROP-55001",
+      "Customer_ID": "CUST-10042",
+      "Claim_Type": "Property",
+      "Claim_Amount": 320000.00,
+      "Fraud_Flag": true,
+      "Claim_Status": "Open",
+      "Time_to_Process": 41.0,
+      "Incident_Description": "Commercial property fire. Owner held mortgage in arrears. Fire origin under investigation.",
+      "Region": "Northeast",
+      "Adjuster_Notes": "ATF and local fire marshal investigating. Mortgage delinquency documented. SIU and outside counsel retained."
+    }
+  ],
+  "customer_signals": [
+    {
+      "Customer_ID": "CUST-44231",
+      "Call_Logs": [
+        {"date": "2026-01-20", "duration_min": 22, "topic": "Claim status inquiry", "sentiment": "frustrated"},
+        {"date": "2026-01-28", "duration_min": 41, "topic": "Escalation to supervisor", "sentiment": "hostile"}
+      ],
+      "Complaint_Categories": ["long_processing_time", "adjuster_unavailable"],
+      "Escalations": 2,
+      "CSAT": 1.8
+    },
+    {
+      "Customer_ID": "CUST-20874",
+      "Call_Logs": [
+        {"date": "2026-02-05", "duration_min": 18, "topic": "Status check after SIU referral", "sentiment": "anxious"}
+      ],
+      "Complaint_Categories": ["pending_investigation"],
+      "Escalations": 0,
+      "CSAT": 2.1
+    },
+    {
+      "Customer_ID": "CUST-98712",
+      "Call_Logs": [
+        {"date": "2026-03-02", "duration_min": 8, "topic": "Rental car confirmation", "sentiment": "neutral"}
+      ],
+      "Complaint_Categories": [],
+      "Escalations": 0,
+      "CSAT": 4.6
+    },
+    {
+      "Customer_ID": "CUST-71093",
+      "Call_Logs": [],
+      "Complaint_Categories": [],
+      "Escalations": 0,
+      "CSAT": 4.9
+    },
+    {
+      "Customer_ID": "CUST-18203",
+      "Call_Logs": [
+        {"date": "2026-04-01", "duration_min": 34, "topic": "CAT claim delay inquiry", "sentiment": "distressed"},
+        {"date": "2026-04-15", "duration_min": 55, "topic": "Escalation - no adjuster assigned", "sentiment": "hostile"}
+      ],
+      "Complaint_Categories": ["adjuster_unavailable", "long_processing_time", "communication_gap"],
+      "Escalations": 3,
+      "CSAT": 1.4
+    }
+  ],
+  "operational_metrics": {
+    "avg_cost_per_claim": {
+      "Auto": 420,
+      "Health": 380,
+      "Property": 890
+    },
+    "avg_cycle_time_days": {
+      "Auto": 6.2,
+      "Health": 5.4,
+      "Property": 18.7
+    },
+    "fraud_detection_rate_current": 0.61,
+    "fraud_leakage_estimated_annual_usd": 4200000,
+    "manual_review_rate": 0.38,
+    "siu_referral_rate": 0.09,
+    "auto_adjudication_rate": 0.52,
+    "system_latency_p95_ms": 1840,
+    "adjuster_utilization": 0.87,
+    "open_claim_backlog": 312,
+    "avg_csat_score": 3.4,
+    "capacity": {
+      "adjusters_fte": 48,
+      "siu_investigators_fte": 6,
+      "available_capacity_pct": 0.13
+    }
+  },
+  "constraints": {
+    "regulatory": [
+      {"rule": "State Fair Claims Settlement Practices Act", "jurisdiction": "All", "max_processing_days": 30},
+      {"rule": "HIPAA Privacy Rule", "jurisdiction": "Federal", "applies_to": "Health"},
+      {"rule": "FCRA", "jurisdiction": "Federal", "applies_to": ["Auto", "Property"]},
+      {"rule": "GDPR", "jurisdiction": "EU_customers", "applies_to": "All"},
+      {"rule": "State Fraud Reporting Mandate", "jurisdiction": "All", "siu_filing_deadline_days": 7}
+    ],
+    "fraud_thresholds": {
+      "auto_high_risk_amount": 15000,
+      "health_audit_trigger_sessions": 10,
+      "property_repeat_claim_window_months": 24,
+      "velocity_check_claims_per_policy_90d": 2
+    },
+    "audit_requirements": {
+      "siu_documentation_retention_years": 7,
+      "claim_file_audit_frequency": "quarterly",
+      "model_explainability_required": true,
+      "human_review_required_above_usd": 50000
+    }
+  },
+  "engineering_context": {
+    "api_standards": {
+      "style": "REST + OpenAPI 3.1",
+      "auth": "OAuth 2.0 + JWT",
+      "versioning": "URI path versioning (/v1/, /v2/)",
+      "rate_limiting": "1000 req/min per client",
+      "response_format": "JSON",
+      "error_format": "RFC 7807 Problem Details"
+    },
+    "security_policies": {
+      "data_classification": "PII and PHI fields must be encrypted at rest (AES-256) and in transit (TLS 1.3)",
+      "access_control": "RBAC with least-privilege principle",
+      "logging": "All claim access events must be audit-logged with user, timestamp, action",
+      "vulnerability_scanning": "SAST on every PR, DAST on staging before release",
+      "dependency_scanning": "SCA scan weekly, block on CVSS >= 7.0"
+    },
+    "coding_guidelines": {
+      "languages": ["Python 3.11+", "TypeScript 5+"],
+      "testing_coverage_minimum_pct": 80,
+      "code_review_required": true,
+      "documentation": "OpenAPI + docstrings mandatory",
+      "ci_cd_pipeline": "GitHub Actions",
+      "feature_flags": "LaunchDarkly for all new features"
+    }
+  }
+}

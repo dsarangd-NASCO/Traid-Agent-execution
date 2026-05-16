@@ -1,0 +1,97 @@
+{
+  "workflow_id": "PDLC-INSURANCE-CLAIMS-V1",
+  "description": "End-to-end PDLC orchestration DAG for the Insurance Claims multi-agent system.",
+  "version": "1.0",
+  "agents": [
+    {"id": "strategy-portfolio",      "file": ".github/agents/01-strategy-portfolio.agent.md",      "stage": "Strategy"},
+    {"id": "problem-discovery",       "file": ".github/agents/02-problem-discovery.agent.md",       "stage": "Discovery"},
+    {"id": "prd-backlog",             "file": ".github/agents/03-prd-backlog.agent.md",             "stage": "Product"},
+    {"id": "architecture-decision",   "file": ".github/agents/04-architecture-decision.agent.md",   "stage": "Architecture"},
+    {"id": "interface-contract",      "file": ".github/agents/05-interface-contract.agent.md",      "stage": "Engineering Prep"},
+    {"id": "engineering",             "file": ".github/agents/06-engineering.agent.md",             "stage": "Engineering"},
+    {"id": "security-compliance",     "file": ".github/agents/07-security-compliance.agent.md",     "stage": "Quality Gate"},
+    {"id": "test-quality",            "file": ".github/agents/08-test-quality.agent.md",            "stage": "Test"},
+    {"id": "release-readiness",       "file": ".github/agents/09-release-readiness.agent.md",       "stage": "Release"},
+    {"id": "deployment-change-safety","file": ".github/agents/10-deployment-change-safety.agent.md","stage": "Deploy"},
+    {"id": "incident-analysis",       "file": ".github/agents/11-incident-analysis.agent.md",       "stage": "Operate"},
+    {"id": "outcome-optimization",    "file": ".github/agents/12-outcome-optimization.agent.md",    "stage": "Learn"}
+  ],
+  "dag": {
+    "edges": [
+      {"from": "strategy-portfolio",      "to": "problem-discovery",        "condition": "success",          "payload_key": "handoff_payload"},
+      {"from": "problem-discovery",       "to": "prd-backlog",              "condition": "success",          "payload_key": "handoff_payload"},
+      {"from": "prd-backlog",             "to": "architecture-decision",    "condition": "success",          "payload_key": "handoff_payload"},
+      {"from": "architecture-decision",   "to": "interface-contract",       "condition": "success",          "payload_key": "handoff_payload"},
+      {"from": "interface-contract",      "to": "engineering",              "condition": "success",          "payload_key": "handoff_payload"},
+      {"from": "engineering",             "to": "security-compliance",      "condition": "success",          "payload_key": "handoff_payload"},
+      {"from": "security-compliance",     "to": "test-quality",             "condition": "release_blocked=false", "payload_key": "handoff_payload"},
+      {"from": "security-compliance",     "to": "engineering",              "condition": "release_blocked=true",  "payload_key": "handoff_payload"},
+      {"from": "test-quality",            "to": "release-readiness",        "condition": "all_tests_passing=true AND coverage>=80", "payload_key": "handoff_payload"},
+      {"from": "test-quality",            "to": "engineering",              "condition": "coverage<80",      "payload_key": "handoff_payload"},
+      {"from": "release-readiness",       "to": "deployment-change-safety", "condition": "go_no_go=GO OR CONDITIONAL_GO", "payload_key": "handoff_payload"},
+      {"from": "release-readiness",       "to": "engineering",              "condition": "go_no_go=NO_GO AND risk_owner=engineering", "payload_key": "handoff_payload"},
+      {"from": "release-readiness",       "to": "security-compliance",     "condition": "go_no_go=NO_GO AND risk_owner=security", "payload_key": "handoff_payload"},
+      {"from": "deployment-change-safety","to": "outcome-optimization",     "condition": "full_rollout_complete AND observation_period_elapsed", "payload_key": "handoff_payload"},
+      {"from": "deployment-change-safety","to": "incident-analysis",        "condition": "rollback_trigger_fired", "payload_key": "handoff_payload"},
+      {"from": "incident-analysis",       "to": "engineering",              "condition": "fix_type=hotfix",  "payload_key": "handoff_payload"},
+      {"from": "incident-analysis",       "to": "deployment-change-safety", "condition": "fix_type=rollback","payload_key": "handoff_payload"},
+      {"from": "incident-analysis",       "to": "outcome-optimization",     "condition": "incident_resolved","payload_key": "handoff_payload"},
+      {"from": "outcome-optimization",    "to": "strategy-portfolio",       "condition": "always",           "payload_key": "handoff_payload"}
+    ]
+  },
+  "feedback_loops": [
+    {
+      "loop_id": "FL-001",
+      "name": "Security Remediation Loop",
+      "path": "security-compliance → engineering → security-compliance",
+      "max_iterations": 3,
+      "escalation_on_max": "Human review required — Architecture Decision Agent may need to revise ADR"
+    },
+    {
+      "loop_id": "FL-002",
+      "name": "Test Coverage Loop",
+      "path": "test-quality → engineering → test-quality",
+      "max_iterations": 2,
+      "escalation_on_max": "Release blocked — Product agent must reduce scope"
+    },
+    {
+      "loop_id": "FL-003",
+      "name": "Release Remediation Loop",
+      "path": "release-readiness → [engineering|security] → test-quality → release-readiness",
+      "max_iterations": 2,
+      "escalation_on_max": "Human decision required on Go/No-Go"
+    },
+    {
+      "loop_id": "FL-004",
+      "name": "Continuous Learning Loop",
+      "path": "outcome-optimization → strategy-portfolio → ... (full cycle)",
+      "max_iterations": "unbounded",
+      "cadence": "quarterly_or_post_deployment"
+    },
+    {
+      "loop_id": "FL-005",
+      "name": "Incident Hotfix Loop",
+      "path": "incident-analysis → engineering → security-compliance → test-quality → release-readiness → deployment-change-safety",
+      "max_iterations": "unbounded",
+      "sla": "P1: resolved in <4 hours, P2: <24 hours"
+    }
+  ],
+  "orchestrator_rules": [
+    "Read trigger_next_agent from every agent output. Invoke that agent with handoff_payload as input.",
+    "If trigger_next_agent is null, the workflow has terminated. Log completion.",
+    "If an agent returns a failure condition, route to the upstream agent specified in the failure condition, not the next stage agent.",
+    "Maximum 3 retry attempts per agent before escalating to human review.",
+    "All agent outputs must be stored with a unique run_id for audit traceability.",
+    "The claims_dataset_ref must be passed to every agent as part of the input envelope.",
+    "Triad alignment validation (via triad-alignment-check.prompt.md) runs after every agent output before the next agent is triggered.",
+    "No agent may be skipped. Stage order is enforced by the DAG."
+  ],
+  "context_files": {
+    "claims_dataset":    "claims-data/synthetic-dataset.json",
+    "claims_schema":     "claims-data/schemas/claims-schema.json",
+    "agent_io_schemas":  "claims-data/schemas/agent-io-schemas.json",
+    "triad_prompt":      ".github/prompts/triad-alignment-check.prompt.md",
+    "context_prompt":    ".github/prompts/claims-context-inject.prompt.md",
+    "pdlc_conventions":  ".github/instructions/pdlc-conventions.instructions.md"
+  }
+}

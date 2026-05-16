@@ -1,0 +1,184 @@
+{
+  "agent": "prd-backlog",
+  "version": "1.0",
+  "timestamp": "2026-05-16T09:00:00Z",
+  "prd": {
+    "prd_id": "PRD-001",
+    "title": "AI-Powered Fraud Detection Enhancement — Claims Processing Platform",
+    "version": "1.0",
+    "status": "approved",
+    "objective": "Increase fraud detection rate from 61% to ≥80% and reduce annual fraud leakage from $4.2M to ≤$2.5M by implementing an ML-based fraud scoring service with real-time claim risk assessment, reducing manual review rate from 38% to ≤20%.",
+    "background": "Current fraud detection relies on static rule-based logic that fails to catch sophisticated fraud patterns such as staged collision rings (CLM-2026-0008), policy lapse-reinstate schemes (CLM-2026-0013), and provider phantom billing (CLM-2026-0009). With $4.2M in annual leakage and adjuster utilization at 87%, the manual triage burden is unsustainable. This initiative addresses Problem Clusters PC-001 (Fraud Detection Gap) and PC-002 (Manual Review Overload).",
+    "problem_cluster_ids": ["PC-001", "PC-002"],
+    "success_metrics": [
+      {"metric": "Fraud detection rate", "baseline": "61%", "target": "≥80%", "measurement_method": "% of fraud-flagged claims (Fraud_Flag=true) correctly identified within 30 days"},
+      {"metric": "Annual fraud leakage", "baseline": "$4,200,000", "target": "≤$2,500,000", "measurement_method": "Estimated annual payout on undetected fraud claims, measured quarterly"},
+      {"metric": "Manual review rate", "baseline": "38%", "target": "≤20%", "measurement_method": "% of claims requiring human adjuster review"},
+      {"metric": "Auto-adjudication rate", "baseline": "52%", "target": "≥70%", "measurement_method": "% of claims fully adjudicated without human intervention"},
+      {"metric": "SIU referral accuracy", "baseline": "61%", "target": "≥90%", "measurement_method": "% of SIU referrals that result in confirmed fraud or denial"},
+      {"metric": "Fraud model F1 score", "baseline": "N/A (rule-based)", "target": "≥0.85", "measurement_method": "F1 score on held-out test set from synthetic dataset"},
+      {"metric": "Average CSAT", "baseline": "3.4", "target": "≥4.0", "measurement_method": "Post-claim CSAT survey across all claim types, quarterly average"},
+      {"metric": "P95 latency for fraud scoring", "baseline": "N/A (batch)", "target": "≤300ms", "measurement_method": "P95 response time of /v1/claims/{id}/fraud-score endpoint"}
+    ],
+    "out_of_scope": [
+      "Redesign of core claims adjudication workflow",
+      "New customer self-service portal",
+      "Changes to SIU case management system",
+      "Auto claims photo estimation (separate initiative)"
+    ],
+    "assumptions": [
+      "ML model training data will be sourced from historical claims with confirmed fraud labels",
+      "LaunchDarkly feature flags will control rollout percentage",
+      "Existing adjuster workflow system supports webhook integration for real-time risk scoring",
+      "SIU investigators can receive automated referrals via existing case management API"
+    ],
+    "open_questions": [
+      "OQ-001: What is the minimum confidence threshold for auto-SIU referral without human review?",
+      "OQ-002: How will adverse action notices be generated for FCRA compliance on auto and property claims where fraud score influences denial?",
+      "OQ-003: Will the ML model use third-party data enrichment (e.g., LexisNexis, ISO ClaimSearch)? If so, data sharing agreements need legal review."
+    ],
+    "regulatory_requirements": [
+      "Model explainability: every fraud flag must include feature importance scores and human-readable explanation (audit_requirements.model_explainability_required = true)",
+      "Human review mandatory for all claims > $50,000 regardless of fraud score",
+      "FCRA adverse action notice pathway required for Auto and Property denials influenced by fraud scoring",
+      "HIPAA minimum necessary: fraud scoring endpoint must not expose PHI beyond required fields for Health claims",
+      "SIU referral filing within 7 days of fraud suspicion (State Fraud Reporting Mandate)",
+      "SIU documentation retention: 7 years"
+    ],
+    "stakeholders": [
+      {"role": "Product Owner", "name": "Claims Platform PM"},
+      {"role": "Architecture Lead", "name": "Claims Systems Architect"},
+      {"role": "SIU Director", "name": "Special Investigations Unit"},
+      {"role": "Compliance Officer", "name": "Regulatory & Compliance"},
+      {"role": "VP Claims Operations", "name": "Operations Executive Sponsor"}
+    ]
+  },
+  "epics": [
+    {
+      "epic_id": "E-001",
+      "title": "ML Fraud Scoring Service",
+      "description": "Build and deploy a real-time ML fraud scoring microservice that evaluates incoming claims and returns a risk score with explanation.",
+      "problem_cluster_id": "PC-001",
+      "estimated_sprints": 6,
+      "priority": "must_have",
+      "definition_of_done": "Fraud detection rate ≥80% on held-out test set. Fraud scoring endpoint p95 ≤300ms. Feature importance returned with every score. Deployed to production with 100% canary rollout complete.",
+      "features": ["F-001: Fraud Score API", "F-002: Model Training Pipeline", "F-003: Explainability Engine"]
+    },
+    {
+      "epic_id": "E-002",
+      "title": "Intelligent Triage & Auto-Routing",
+      "description": "Route claims automatically based on fraud score, claim amount, and claim type. High-risk claims go to SIU; low-risk claims auto-adjudicate.",
+      "problem_cluster_id": "PC-002",
+      "estimated_sprints": 4,
+      "priority": "must_have",
+      "definition_of_done": "Manual review rate ≤20%. Auto-adjudication rate ≥70%. SIU referrals generated within 7 days of fraud suspicion.",
+      "features": ["F-004: Automated Routing Rules Engine", "F-005: SIU Referral Automation"]
+    },
+    {
+      "epic_id": "E-003",
+      "title": "Compliance & Audit Trail",
+      "description": "Ensure every fraud decision is auditable, explainable, and compliant with FCRA, HIPAA, and state regulations.",
+      "problem_cluster_id": "PC-003",
+      "estimated_sprints": 3,
+      "priority": "must_have",
+      "definition_of_done": "Audit log completeness ≥99%. Adverse action notice generation automated. Model decisions retained for 7 years.",
+      "features": ["F-006: Adverse Action Notice Generator", "F-007: Audit Log Enhancement"]
+    }
+  ],
+  "user_stories": [
+    {
+      "story_id": "US-001",
+      "epic_id": "E-001",
+      "title": "Real-time fraud score on claim submission",
+      "as_a": "Claims Adjuster",
+      "i_want": "a fraud risk score and explanation displayed when I open a new claim",
+      "so_that": "I can immediately prioritize high-risk claims for investigation without manually reviewing every claim",
+      "acceptance_criteria": [
+        {
+          "criterion_id": "AC-001",
+          "given": "A new claim is submitted with Claim_Type=Auto, Claim_Amount=17600, and policy reinstated 1 day before claim",
+          "when": "The adjuster opens the claim detail view",
+          "then": "A fraud risk score of HIGH (≥0.75) is displayed within 300ms, with top 3 feature importance reasons including 'Policy lapse-reinstate pattern detected'",
+          "compliance_rule": null
+        },
+        {
+          "criterion_id": "AC-002",
+          "given": "A legitimate auto claim is submitted (rear-end collision with police report and repair estimate)",
+          "when": "The adjuster opens the claim detail view",
+          "then": "A fraud risk score of LOW (≤0.25) is displayed, and no SIU referral is auto-generated",
+          "compliance_rule": "Must not generate false SIU referrals — FCRA adverse action exposure"
+        }
+      ],
+      "story_points": 8,
+      "dependencies": ["F-001 API deployed", "LaunchDarkly flag fraud-scoring-v1 created"],
+      "definition_of_ready": ["OpenAPI contract approved", "ML model trained and validated", "Feature flag configured"],
+      "definition_of_done": ["Unit tests passing with ≥80% coverage", "Integration test with claim workflow passing", "HIPAA review complete for Health claim variant"]
+    },
+    {
+      "story_id": "US-002",
+      "epic_id": "E-002",
+      "title": "Automatic SIU referral for high-risk claims",
+      "as_a": "SIU Investigator",
+      "i_want": "to receive automated referrals for claims with fraud score ≥0.75",
+      "so_that": "I can begin investigation within the 7-day filing mandate without waiting for adjuster manual review",
+      "acceptance_criteria": [
+        {
+          "criterion_id": "AC-003",
+          "given": "A claim is scored with fraud_risk_score ≥0.75",
+          "when": "The fraud scoring service returns the result",
+          "then": "An SIU referral is created in the case management system within 60 seconds, with the claim ID, fraud score, top 5 feature reasons, and claimant PII masked to last 4 digits",
+          "compliance_rule": "SIU referral must be filed within 7 days (State Fraud Reporting Mandate)"
+        },
+        {
+          "criterion_id": "AC-004",
+          "given": "A claim amount > $50,000 with fraud score ≥0.75",
+          "when": "The automated routing evaluates the claim",
+          "then": "The referral is created AND a human review flag is set — automatic SIU referral alone is not sufficient; adjuster must also review",
+          "compliance_rule": "Human review mandatory for claims > $50,000 (audit_requirements)"
+        }
+      ],
+      "story_points": 5,
+      "dependencies": ["US-001 deployed", "SIU case management webhook API available"],
+      "definition_of_ready": ["SIU API contract approved", "Routing threshold confirmed by SIU Director"],
+      "definition_of_done": ["E2E integration test: claim → score → SIU referral created", "7-day mandate timer validation test passing"]
+    }
+  ],
+  "triad_alignment": {
+    "product_view": {
+      "value_statement": "Reducing fraud leakage by $1.7M/year while cutting manual review by 47% directly improves operational capacity and CSAT for legitimate claimants.",
+      "customer_impact": "Faster auto-adjudication for low-risk Auto and Health claims reduces cycle time. Legitimate claimants get approvals faster. High-risk claims get expert investigation faster.",
+      "priority_rationale": "WSJF score 8.4 — highest in portfolio. $80K/week cost of delay. Regulatory pressure on 30-day mandate with current backlog of 312 open claims.",
+      "success_metrics": ["fraud_detection_rate ≥80%", "fraud_leakage ≤$2.5M/yr", "auto_adjudication_rate ≥70%", "fraud_model_F1 ≥0.85"]
+    },
+    "architecture_view": {
+      "constraints": ["ML model must return explanation for every decision (regulatory)", "PHI fields must not be passed to fraud scorer beyond minimum necessary", "Circuit breaker required — claims adjudication must not be blocked if fraud scorer is unavailable"],
+      "scalability_notes": "Fraud scorer must handle 10x normal volume during CAT events. Async scoring fallback required for bulk re-scoring.",
+      "integration_points": ["Core claims system (claim intake webhook)", "SIU case management system (referral API)", "Audit log service (every score decision logged)", "LaunchDarkly (feature flag control)"],
+      "compliance_guardrails": ["Model explainability mandatory", "FCRA adverse action notice pathway", "HIPAA minimum necessary for Health", "7-year SIU record retention"]
+    },
+    "engineering_view": {
+      "feasibility": "high",
+      "effort_estimate_sprints": 13,
+      "complexity": "high",
+      "dependencies": ["ML training infrastructure (GCP Vertex AI or Azure ML)", "SIU case management API contract (external dependency)", "Historical labeled claims data for model training"]
+    },
+    "alignment_summary": {
+      "agreements": ["All three views agree: fraud scoring must be real-time, not batch", "Circuit breaker is non-negotiable (Engineering and Architecture aligned)", "Model explainability is both a product requirement and regulatory mandate"],
+      "tradeoffs": ["Product wants ≥80% detection rate; Engineering warns this may require lowering threshold, increasing false positives — SIU capacity impact TBD", "Architecture recommends async scoring for performance; Product requires real-time display for adjuster UX — synchronous scoring path required with <300ms SLA"],
+      "risks": ["ML model training data quality: historical fraud labels may be incomplete (est. 15% unlabeled)", "SIU capacity: if detection rate improves to 80%, referral volume increases ~30% — SIU headcount may be insufficient"],
+      "open_conflicts": ["OQ-001 unresolved: confidence threshold for auto-SIU referral needs SIU Director sign-off before sprint planning"]
+    }
+  },
+  "trigger_next_agent": "architecture-decision",
+  "handoff_payload": {
+    "prd_id": "PRD-001",
+    "approved_epics": ["E-001", "E-002", "E-003"],
+    "nfr_summary": {
+      "latency_fraud_score_p95_ms": 300,
+      "availability_pct": 99.9,
+      "data_retention_years": 7,
+      "explainability_required": true,
+      "human_review_threshold_usd": 50000
+    }
+  }
+}
